@@ -38,6 +38,8 @@ def main():
     parser = argparse.ArgumentParser(description="1-Command Mascot Explainer Episode Builder")
     parser.add_argument("episode_json", help="Path to episode.json")
     parser.add_argument("--skip-tts", action="store_true", help="Reuse existing voice/timings/lipsync in active_episode")
+    parser.add_argument("--preview", action="store_true", help="Fast ~35s draft render (half scale, 15fps) before final Full HD")
+    parser.add_argument("--audio-only", action="store_true", help="Remix 20% BGM onto existing raw MP4 in ~2 seconds (no video re-render)")
     parser.add_argument("--concurrency", type=int, default=2, help="Remotion render concurrency (default: 2)")
     args = parser.parse_args()
 
@@ -63,19 +65,24 @@ def main():
         print("[INFO] --skip-tts enabled, reusing existing active_episode audio & lipsync.")
 
     # 3. Render Remotion MP4 (voice + SFX, steady 20% BGM mixed cleanly in step 4)
-    raw_mp4 = work_dir / f"{ep_id}_raw.mp4"
-    npx_cmd = "npx.cmd" if "windows" in platform.system().lower() else "npx"
-    env = os.environ.copy()
-    env["TEMP"] = str(work_dir)
-    env["TMP"] = str(work_dir)
-
-    print("[RENDER] Rendering Remotion composition Mascot-Explainer...")
-    subprocess.run(
-        [npx_cmd, "remotion", "render", "src/index.ts", "Mascot-Explainer", str(raw_mp4), "--codec=h264", f"--concurrency={args.concurrency}"],
-        cwd=str(ROOT / "remotion-app"),
-        env=env,
-        check=True,
-    )
+    raw_mp4 = work_dir / (f"{ep_id}_preview_raw.mp4" if args.preview else f"{ep_id}_raw.mp4")
+    if not args.audio_only:
+        npx_cmd = "npx.cmd" if "windows" in platform.system().lower() else "npx"
+        env = os.environ.copy()
+        env["TEMP"] = str(work_dir)
+        env["TMP"] = str(work_dir)
+        cmd = [
+            npx_cmd, "remotion", "render", "src/index.ts", "Mascot-Explainer",
+            str(raw_mp4), "--codec=h264", f"--concurrency={args.concurrency}",
+        ]
+        if args.preview:
+            cmd += ["--scale=0.5", "--every-nth-frame=2", "--crf=26"]
+            print("[RENDER] FAST PREVIEW mode (540x960, ~35s)...")
+        else:
+            print("[RENDER] FULL HD FINAL mode (1080x1920, 30fps)...")
+        subprocess.run(cmd, cwd=str(ROOT / "remotion-app"), env=env, check=True)
+    else:
+        print(f"[RENDER] --audio-only enabled, reusing {raw_mp4} (2-second remix!)")
 
     # 4. Exact 20% Steady Warm BGM (-14 dB below voice RMS, NO ducking) + bt709 + -14.5 LUFS
     ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
@@ -91,7 +98,7 @@ def main():
     bgm_vol = round(10 ** (gain_db / 20.0), 4)
     print(f"[AUDIO] Voice={voice_db:.1f}dB | Raw BGM={bgm_db:.1f}dB -> Steady 20% BGM gain={gain_db:.1f}dB (vol={bgm_vol})")
 
-    final_mp4 = out_dir / f"{ep_id}-FINAL.mp4"
+    final_mp4 = out_dir / (f"{ep_id}-PREVIEW.mp4" if args.preview else f"{ep_id}-FINAL.mp4")
     subprocess.run(
         [
             ffmpeg, "-y",

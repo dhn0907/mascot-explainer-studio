@@ -16,13 +16,19 @@
 - **Khâu 3 — Chuẩn bị 100% Tài nguyên (Asset Pack):**
   - Hình ảnh: Chọn theo `docs/DECISION_MATRIX.md` (có thể dùng `scripts/fetch_media.py` lọc ảnh đúng tông màu từ Pexels/Pixabay), đảm bảo 0% hình người, 0% watermark, 0% chữ tiếng Anh thừa, logo thương hiệu đúng tỷ lệ ngang (không lặp chữ).
   - Linh vật: Dùng bộ 6 dáng mặc định trong `remotion-app/public/mascot/` (hoặc chạy `python scripts/prepare_mascot.py <sheet_2x3.jpg>` nếu đổi linh vật mới).
-  - Biểu cảm linh vật **BẮT BUỘC khớp ngữ cảnh câu nói**:
-    - Câu khẳng định mở đầu → `pointing` *(CẤM dùng `curious` dấu `?` trên câu khẳng định!)*.
-    - Câu đối lập gây sốc → `shocked` (`!!`).
-    - Câu hỏi → `curious` (`?`).
-    - Soi số liệu/chi phí → `magnifier`.
-    - Đưa giải pháp/đáp án → `eureka` (bóng đèn 💡).
-    - Câu kêu gọi bình luận cuối → `sign` (giơ bảng `"Đến lượt bạn!"`).
+  - Biểu cảm linh vật **BẮT BUỘC khớp ngữ cảnh câu nói** *(hỗ trợ đủ **12 dáng Cú Luật sư vẽ tay** = 24 ảnh đóng/mở mỏ)*:
+    - `pointing`: câu khẳng định / thuyết trình *(CẤM dùng `curious` dấu `?` trên câu khẳng định!)*.
+    - `shocked` (`!!`): câu đối lập gây sốc (`VS`).
+    - `curious` (`?`): **CHỈ dùng cho câu hỏi**.
+    - `magnifier`: soi số liệu / chi phí.
+    - `eureka` (bóng đèn 💡): đưa giải pháp / đáp án.
+    - `sign`: câu kêu gọi bình luận cuối (giơ bảng `"Đến lượt bạn!"`).
+    - `warning` (`⚠️`): cảnh báo rủi ro, phạt nguội, sai lầm mất tiền.
+    - `gavel` (búa thẩm phán): chốt luật, kết luận đanh thép.
+    - `book` (đọc sách luật): trích dẫn điều luật, quy định, kiến thức nền.
+    - `thumbsup` (`✓`): duyệt giải pháp đúng, khuyên làm.
+    - `sad` (lo lắng): nói về lỗ vốn, tồn kho, thất bại.
+    - `celebrate` (`★`): ăn mừng chốt đơn, tăng trưởng, thành công.
 - **Khâu 4 — Dựng hình & Đóng gói tự động:**
   - Ghi toàn bộ nội dung tập mới vào `episodes/<episode_id>/episode.json`.
   - Chạy `python scripts/build_episode.py episodes/<episode_id>/episode.json` (tự động tạo giọng `VieNeu-TTS`, chạy `Rhubarb Lip Sync`, chạy `librosa`, render Remotion, trộn nhạc nền chuẩn 20% đều, đóng gói `bt709` + `-14.5 LUFS`).

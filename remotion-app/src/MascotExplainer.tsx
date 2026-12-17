@@ -46,6 +46,12 @@ const POSE_FILE_MAP: Record<OwlPose, string> = {
   magnifier: 'mascot_4_magnifier',
   eureka: 'mascot_5_eureka',
   sign: 'mascot_6_sign',
+  warning: 'mascot_7_warning',
+  gavel: 'mascot_8_gavel',
+  book: 'mascot_9_book',
+  thumbsup: 'mascot_10_thumbsup',
+  sad: 'mascot_11_sad',
+  celebrate: 'mascot_12_celebrate',
 };
 
 const COLOR_MAP: Record<string, string> = {

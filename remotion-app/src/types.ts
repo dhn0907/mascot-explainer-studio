@@ -1,4 +1,16 @@
-export type OwlPose = 'curious' | 'shocked' | 'pointing' | 'magnifier' | 'eureka' | 'sign';
+export type OwlPose =
+  | 'curious'
+  | 'shocked'
+  | 'pointing'
+  | 'magnifier'
+  | 'eureka'
+  | 'sign'
+  | 'warning'
+  | 'gavel'
+  | 'book'
+  | 'thumbsup'
+  | 'sad'
+  | 'celebrate';
 export type RhubarbCue = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'X';
 
 export interface PhraseSpec {

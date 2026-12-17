@@ -58,14 +58,21 @@ cd ..
 
 ```bash
 # Bước 1: Sao chép tập mẫu và sửa nội dung/kịch bản trong episode.json
-# Bước 2: Chạy 1 lệnh xuất trọn gói (Giọng đọc -> Rhubarb Lip Sync -> Render -> Nhạc 20% -> Master bt709 -> Ảnh QC)
-python scripts/build_episode.py episodes/ep01_ecom_4_pillars/episode.json
+# Bước 2: Chạy bản NHÁP NHANH (~35 giây) để duyệt bố cục, nhép mỏ & nhịp hiệu ứng
+python scripts/build_episode.py episodes/ep01_ecom_4_pillars/episode.json --preview
+
+# Bước 3: Chỉ chỉnh lại âm lượng nhạc nền (2 giây, KHÔNG render lại hình!)
+python scripts/build_episode.py episodes/ep01_ecom_4_pillars/episode.json --skip-tts --audio-only
+
+# Bước 4: Xuất bản FINAL Full HD (1080x1920, 30fps, bt709, -14.5 LUFS, nhạc đều 20%)
+python scripts/build_episode.py episodes/ep01_ecom_4_pillars/episode.json --skip-tts
 ```
 
 Thành phẩm xuất ra tại `outputs/<episode_id>/`:
 - `<episode_id>-FINAL.mp4` — File MP4 chuẩn `1080×1920`, đủ 3 thẻ màu `bt709`, âm thanh `-14.5 LUFS`, nhạc nền đều 20%.
 - `qc_sheet_9grid.jpg` — Lưới 9 khung hình toàn cảnh để duyệt nhanh.
 - `qc_closeup_1x1.jpg` — Ảnh phóng to 1:1 mặt linh vật & bảng chữ để soi lỗi vi mô.
+- `qc_lipsync_strip_2s.jpg` — Dải 8 khung liên tiếp trong 2 giây xác nhận mỏ đóng–mở đúng âm tiết.
 
 ---
 
