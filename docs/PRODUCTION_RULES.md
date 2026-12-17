@@ -17,9 +17,9 @@ Mọi tập video xuất từ xưởng đều **BẮT BUỘC tuân thủ cứng 
    - Các bước tuần tự (`1 · 2 · 3 · 4`) hiện mờ sẵn cả hàng từ đầu (`opacity: 0.34`) rồi sáng nảy lần lượt từng ô theo lời đọc (cấm để khuyết ô lệch hàng).
    - Cảnh kết có ô bình luận gõ từng ký tự thật + con trỏ cam nhấp nháy + nút `GỬI` nhấn lún + dải `+ FOLLOW`.
 
-4. **Nhép mỏ thật bằng `Rhubarb Lip Sync v1.14.0` (Cấm dán hình giả lên mặt):**
-   - Giữ nguyên 100% ảnh linh vật vẽ tay gốc; chỉ ghép cặp **mỏ đóng (`_closed.png`) ↔ mỏ mở (`_open.png`)** lấy từ chính nét vẽ tay gốc bằng `scripts/prepare_mascot.py`.
-   - Công thức khớp âm tiết bắt buộc: **Khép mỏ** ở `X, A, B, G` (nghỉ & phụ âm) · **Mở mỏ** ở `C, D, E, F, H` (nguyên âm) → mỏ đóng mở 4–6 nhịp/giây đúng từng tiếng nói.
+4. **Đóng/mở mỏ thật bằng sóng âm tiếng Việt `librosa RMS` (Cấm dán hình giả & bỏ `Rhubarb` tiếng Anh):**
+   - `Rhubarb Lip Sync` chỉ tối ưu cho tiếng Anh nên đọc tiếng Việt dễ bị đơ mở/khép giữa câu. Từ **v3.8**, `build_audio.py` đo trực tiếp độ to RMS từng khung hình (`1/30s`) của giọng đọc tiếng Việt: **nghỉ → khép im; đang nói → tự đóng mở đều theo nhịp giọng, cấm đơ mở quá `0.20s`**.
+   - **Kho linh vật `12/12` gốc (`public/mascot/`):** Toàn bộ 24 file `_closed.png` / `_open.png` đều là nét vẽ tay thật khớp tọa độ `0 pixel` (tạo bằng chỉnh sửa ảnh trực tiếp từ tờ gốc + `matchTemplate`), **không** dùng script cắt-dán vá mỏ.
 
 5. **Biểu cảm khớp 100% ngữ cảnh câu nói:**
    - CẤM đặt dáng `?` (`curious`) trên câu khẳng định. Chỉ dùng `curious` cho câu hỏi thật sự.
@@ -34,11 +34,18 @@ Mọi tập video xuất từ xưởng đều **BẮT BUỘC tuân thủ cứng 
    - Lọc ấm chống chói cho nhạc nền: `lowpass=f=2800` + `equalizer=f=1800:t=q:w=1.2:g=-3.5` để nhạc êm tai, không bao giờ chói hay lẫn vào giọng đọc.
 
 8. **Giọng đọc `VieNeu-TTS` (hoặc giọng thu thật):**
+   - **Thu từng câu ngắn trong 1 phiên duy nhất:** Chạy `build_audio.py` tách kịch bản thành **từng câu ngắn `7–12 từ`** có khoảng nghỉ `pauseAfter` (`0.15–0.25s`), giữ **1 tốc độ phẳng duy nhất (`0.97×–0.99×`)** cho cả bài. **CẤM** ghép chắp vá nhiều phiên thu khác ngày, **CẤM** bẻ `atempo` khác nhau cho từng câu, và **KHÔNG** ném nguyên 170 từ dính liền đọc 1 hơi!
    - 48 kHz stereo, **CẤM dùng `silenceremove`** (tránh mất âm cuối tiếng Việt).
+   - *(Tùy chọn cho máy mạnh như Mac M4:)* Đọc mỗi câu 3 bản rồi dùng Whisper chép lời tự động chọn bản phát âm đúng 100% mọi chữ.
 
 9. **Đóng gói phát sóng chuẩn mạng xã hội (`FFmpeg`):**
    - Đủ cả 3 thẻ màu **`yuv420p (tv, bt709)`** (`color_space=bt709`, `color_primaries=bt709`, `color_transfer=bt709`).
    - Âm lượng tổng: **`-14.5 LUFS`**, đỉnh **`-2.0 dBFS`**, `AAC 192k 48kHz`, `+faststart`.
 
-10. **Kiểm duyệt 2 lớp bắt buộc (`scripts/run_qa.py`):**
+10. **Kiểm duyệt 2 lớp + 6 cổng nhị phân `PASS/FAIL` (`scripts/run_qa.py`):**
+    - **Cổng `C0` (Trước khi duyệt kịch bản):** 1 agent độc lập soát riêng **logic & số liệu/luật** (chống lỗi tính sai trước khi thu giọng).
+    - **Duyệt ảnh tĩnh + MP3 trước khi render MP4:** Xuất vài khung ảnh tĩnh bằng `remotion still` + 1 file MP3 trộn nhạc để duyệt trước khi chạy render Full HD đúng 1 lần.
+    - **Khái niệm trừu tượng không nhồi ảnh stock:** Số liệu/luật/thuế/hoàn tiền dùng **Biểu đồ cột (`bar_threshold`) · Bảng tính UI (`calcCard`) · Thẻ icon (`split_compare`)**; chỉ dùng ảnh chụp cho đồ vật cụ thể (qua **bài test Che Chữ** — che tiêu đề vẫn đoán đúng nghĩa).
+    - **Font & Cân dòng:** Dùng trọn bộ **`Be Vietnam Pro` offline** (`public/fonts/`) + CSS **`textWrap: 'balance'`** trên mọi tiêu đề/phụ đề/mô tả (0 rớt 1 từ lẻ). Logo tối trên thẻ đen tự lót **ô trắng bo góc**.
     - Bắt buộc soi bằng mắt cả **lưới 9 khung (`qc_sheet_9grid.jpg`)** VÀ **ảnh zoom cận cảnh 1:1 mặt linh vật & bảng chữ (`qc_closeup_1x1.jpg`)** trước khi bàn giao.
+    - Chốt chặn tự động (`run_qa.py`): tự động báo `FAIL` nếu **trùng ảnh (`≥ 2 lần`)**, **mỏ đơ mở `> 0.28s`**, **cặp mỏ hỏng (`< 350 px`)**, hoặc **dùng dáng `curious` `?` trên câu khẳng định**.

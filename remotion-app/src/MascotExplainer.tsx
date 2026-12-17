@@ -162,11 +162,11 @@ const NumberHeaderCard: React.FC<{
           {icon}
         </div>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 34, fontWeight: 900, color: INK, lineHeight: 1.15, marginBottom: 8 }}>{title}</div>
+          <div style={{ fontSize: 34, fontWeight: 900, color: INK, lineHeight: 1.15, marginBottom: 8, textWrap: 'balance' }}>{title}</div>
           <Pill text={pillText} bg={pillBg} size={18} style={pillPop} />
         </div>
       </div>
-      <div style={{ marginTop: 12, fontSize: 24, fontWeight: 600, color: INK_SUB, lineHeight: 1.35 }}>{subtitle}</div>
+      <div style={{ marginTop: 12, fontSize: 24, fontWeight: 600, color: INK_SUB, lineHeight: 1.35, textWrap: 'balance' }}>{subtitle}</div>
     </div>
   );
 };
@@ -268,10 +268,16 @@ export const MascotExplainer: React.FC = () => {
   // Context-matched mascot pose (phrase-level override supported!)
   const activePose: OwlPose = (activeCaption?.pose || activeCfg.pose || 'pointing') as OwlPose;
 
-  // True Rhubarb Lip Sync syllable flap: open on vowels (C,D,E,F,H), closed on consonants/silence (X,A,B,G)
+  // True syllable flap (or untouched original hand-drawn beak when staticOriginalBeak is enabled)
   const activeMouthCue: RhubarbCue = MOUTH_CUES.find((c) => sec >= c.start && sec < c.end)?.value || 'X';
-  const isMouthOpen = ['C', 'D', 'E', 'F', 'H'].includes(activeMouthCue);
+  const ORIGINAL_STATE: Record<OwlPose, boolean> = {
+    curious: false, shocked: true, pointing: true, magnifier: false, eureka: true, sign: true,
+    warning: false, gavel: false, book: false, thumbsup: false, sad: false, celebrate: true,
+  };
   const isSpeaking = activeMouthCue !== 'X' && activeMouthCue !== 'A';
+  const isMouthOpen = EP.staticOriginalBeak
+    ? ORIGINAL_STATE[activePose]
+    : ['C', 'D', 'E', 'F', 'H'].includes(activeMouthCue);
 
   const talkTilt = isSpeaking ? Math.sin(frame * 0.42) * 1.8 : 0;
   const talkSquashY = isSpeaking ? 1 + Math.sin(frame * 0.65) * 0.014 : 1;
@@ -319,6 +325,7 @@ export const MascotExplainer: React.FC = () => {
         transform: `translate(${shakeX}px, ${shakeY}px)`,
       }}
     >
+      <link rel="stylesheet" href={staticFile('fonts/be-vietnam-pro.css')} />
       {/* Voice + Auto-Scheduled SFX (Steady 20% Warm BGM is mixed cleanly in build_episode.py!) */}
       <Audio src={staticFile('active_episode/voice.mp3')} volume={1.0} />
       {sfxCues.map((cue, i) => (
@@ -345,6 +352,7 @@ export const MascotExplainer: React.FC = () => {
         {/* ARCHETYPE 1 & 2: VS COMPARISON OPENING */}
         {(activeCfg.type === 'vs_first' || activeCfg.type === 'vs_second') && (() => {
           const c1 = activeCfg.type === 'vs_first' ? v : prevVs;
+          const c1Col = COLOR_MAP[c1.accentColor] || BLUE;
           const targetNum = Number(c1.statTarget || 200);
           const countVal =
             activeCfg.type === 'vs_first'
@@ -368,18 +376,18 @@ export const MascotExplainer: React.FC = () => {
                 <div style={{ flex: 1 }}>
                   <div style={{ fontSize: 34, fontWeight: 900, color: INK, marginBottom: 10 }}>{c1.title}</div>
                   <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                    <Pill text={c1.pill1} bg={BLUE} size={18} />
+                    <Pill text={c1.pill1} bg={c1Col} size={18} />
                     {c1.pill2 && <Pill text={c1.pill2} outline size={18} />}
                   </div>
                 </div>
                 <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                  <div style={{ fontSize: 70, fontWeight: 900, color: BLUE, lineHeight: 0.95 }}>{countVal}</div>
+                  <div style={{ fontSize: 70, fontWeight: 900, color: c1Col, lineHeight: 0.95 }}>{countVal}</div>
                   <div style={{ fontSize: 22, fontWeight: 800, color: INK_SUB, marginTop: 4 }}>{c1.statLabel}</div>
                 </div>
               </div>
 
               {activeCfg.type === 'vs_first' && (
-                <div style={{ ...cardStyle, padding: 16, background: '#1C1C1F', borderRadius: 26, ...usePop(segLocalFrame, fps, 28, 14, 170) }}>
+                <div style={{ ...cardStyle, padding: 16, background: '#1C1C1F', borderRadius: 26, ...usePop(segLocalFrame, fps, 24, 14, 170) }}>
                   <div style={{ position: 'relative', height: 390, borderRadius: 18, overflow: 'hidden' }}>
                     <Img
                       src={staticFile(c1.image)}
@@ -387,11 +395,11 @@ export const MascotExplainer: React.FC = () => {
                         width: '100%',
                         height: '100%',
                         objectFit: 'cover',
-                        transform: `scale(${interpolate(segLocalFrame, [28, 125], [1.0, 1.07], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })})`,
+                        transform: `scale(${interpolate(segLocalFrame, [24, 125], [1.0, 1.07], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })})`,
                       }}
                     />
                     <div style={{ position: 'absolute', top: 18, left: 18 }}>
-                      <Pill text={c1.photoBadge} bg={BLUE} size={20} />
+                      <Pill text={c1.photoBadge} bg={c1Col} size={20} />
                     </div>
                   </div>
                 </div>
@@ -501,7 +509,7 @@ export const MascotExplainer: React.FC = () => {
         {activeCfg.type === 'dual_platform' && (
           <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 18 }}>
             <NumberHeaderCard num={v.num} icon={v.icon} title={v.title} pillText={v.pill} pillBg={COLOR_MAP[v.pillColor] || ACCENT} subtitle={v.subtitle} frame={segLocalFrame} fps={fps} />
-            <div style={{ ...cardStyle, background: '#1A1A1D', padding: 18, borderRadius: 26, color: '#FFF', ...usePop(segLocalFrame, fps, 26, 13, 185) }}>
+            <div style={{ ...cardStyle, background: '#1A1A1D', padding: 18, borderRadius: 26, color: '#FFF', ...usePop(segLocalFrame, fps, 22, 13, 185) }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, paddingLeft: 6 }}>
                 <span style={{ width: 12, height: 12, borderRadius: 99, background: '#FF5F56' }} />
                 <span style={{ width: 12, height: 12, borderRadius: 99, background: '#FFBD2E' }} />
@@ -516,9 +524,11 @@ export const MascotExplainer: React.FC = () => {
                   </div>
                   <div style={{ fontSize: 22, fontWeight: 700, color: INK, lineHeight: 1.35 }}>{v.leftDesc}</div>
                 </div>
-                <div style={{ flex: 1, background: '#27272A', borderRadius: 18, padding: 20, color: '#FFF', border: '3px solid #25F4EE', ...usePop(segLocalFrame, fps, 85, 12, 200) }}>
+                <div style={{ flex: 1, background: '#27272A', borderRadius: 18, padding: 20, color: '#FFF', border: '3px solid #25F4EE', ...usePop(segLocalFrame, fps, 46, 12, 200) }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                    <Img src={staticFile(v.rightLogo)} style={{ height: 42, width: 'auto', objectFit: 'contain' }} />
+                    <div style={{ background: '#FFFFFF', borderRadius: 10, padding: 5, height: 46, minWidth: 46, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <Img src={staticFile(v.rightLogo)} style={{ height: 34, width: 'auto', objectFit: 'contain' }} />
+                    </div>
                     {v.rightName && <div style={{ fontSize: 28, fontWeight: 900, color: '#FFF' }}>{v.rightName}</div>}
                   </div>
                   <div style={{ fontSize: 22, fontWeight: 700, color: '#E4E4E7', lineHeight: 1.35 }}>{v.rightDesc}</div>
@@ -526,7 +536,7 @@ export const MascotExplainer: React.FC = () => {
               </div>
             </div>
             {v.bottomImage && (
-              <div style={{ ...cardStyle, background: '#1A1A1D', padding: 12, borderRadius: 24, ...usePop(segLocalFrame, fps, 100, 14, 180) }}>
+              <div style={{ ...cardStyle, background: '#1A1A1D', padding: 12, borderRadius: 24, ...usePop(segLocalFrame, fps, 72, 14, 180) }}>
                 <div style={{ position: 'relative', height: 215, borderRadius: 16, overflow: 'hidden' }}>
                   <Img src={staticFile(v.bottomImage)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   <div style={{ position: 'absolute', bottom: 14, left: 14 }}>
@@ -557,14 +567,45 @@ export const MascotExplainer: React.FC = () => {
                 );
               })}
             </div>
-            <div style={{ ...cardStyle, background: '#1A1A1D', padding: 14, borderRadius: 24, ...usePop(segLocalFrame, fps, 45, 14, 180) }}>
-              <div style={{ position: 'relative', height: 315, borderRadius: 16, overflow: 'hidden' }}>
-                <Img src={staticFile(v.image)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                <div style={{ position: 'absolute', bottom: 14, left: 14 }}>
-                  <Pill text={v.photoBadge} bg={ACCENT} size={18} />
+            {v.calcCard ? (() => {
+              const reqIdx = Number(v.revealBadgeAtPhrase || 0);
+              const curPhIdx = activeTimeSeg.captions.findIndex((c) => c === activeCaption);
+              const revealed = curPhIdx >= reqIdx;
+              const cc = v.calcCard as { eyebrow: string; rows: Array<{ left: string; right: string; highlight?: boolean }>; resultLabel: string; resultValue: string };
+              return (
+                <div style={{ ...cardStyle, background: '#18181B', color: '#FFF', padding: '24px 28px', borderRadius: 24, ...usePop(segLocalFrame, fps, 36, 14, 180) }}>
+                  <div style={{ fontSize: 18, fontWeight: 800, color: '#F59E0B', letterSpacing: 1, marginBottom: 14 }}>{cc.eyebrow}</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {cc.rows.map((r, ri) => (
+                      <div key={ri} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 24, fontWeight: 700, color: '#E4E4E7', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: 10 }}>
+                        <span>{r.left}</span>
+                        <span style={{ fontWeight: 900, color: r.highlight ? '#F59E0B' : '#FFF' }}>{r.right}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ marginTop: 16, background: revealed ? GREEN : 'rgba(255,255,255,0.08)', borderRadius: 16, padding: '14px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: 22, fontWeight: 800, color: '#FFF' }}>{cc.resultLabel}</span>
+                    <span style={{ fontSize: 34, fontWeight: 900, color: '#FFF' }}>{revealed ? cc.resultValue : '? ? ?'}</span>
+                  </div>
+                </div>
+              );
+            })() : v.image ? (
+              <div style={{ ...cardStyle, background: '#1A1A1D', padding: 14, borderRadius: 24, ...usePop(segLocalFrame, fps, 38, 14, 180) }}>
+                <div style={{ position: 'relative', height: 315, borderRadius: 16, overflow: 'hidden' }}>
+                  <Img src={staticFile(v.image)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  {(() => {
+                    const reqIdx = Number(v.revealBadgeAtPhrase || 0);
+                    const curPhIdx = activeTimeSeg.captions.findIndex((c) => c === activeCaption);
+                    const showBadge = curPhIdx >= reqIdx;
+                    return showBadge ? (
+                      <div style={{ position: 'absolute', bottom: 14, left: 14 }}>
+                        <Pill text={v.photoBadge} bg={ACCENT} size={18} />
+                      </div>
+                    ) : null;
+                  })()}
                 </div>
               </div>
-            </div>
+            ) : null}
           </div>
         )}
 
@@ -572,7 +613,7 @@ export const MascotExplainer: React.FC = () => {
         {activeCfg.type === 'listing_mockup' && (
           <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 18 }}>
             <NumberHeaderCard num={v.num} icon={v.icon} title={v.title} pillText={v.pill} pillBg={COLOR_MAP[v.pillColor] || BLUE} subtitle={v.subtitle} frame={segLocalFrame} fps={fps} />
-            <div style={{ ...cardStyle, background: '#1A1A1D', padding: 18, borderRadius: 26, ...usePop(segLocalFrame, fps, 28, 13, 185) }}>
+            <div style={{ ...cardStyle, background: '#1A1A1D', padding: 18, borderRadius: 26, ...usePop(segLocalFrame, fps, 12, 13, 185) }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, paddingLeft: 6 }}>
                 <span style={{ width: 12, height: 12, borderRadius: 99, background: '#FF5F56' }} />
                 <span style={{ width: 12, height: 12, borderRadius: 99, background: '#FFBD2E' }} />
@@ -605,28 +646,86 @@ export const MascotExplainer: React.FC = () => {
           <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 18 }}>
             <NumberHeaderCard num={v.num} icon={v.icon} title={v.title} pillText={v.pill} pillBg={COLOR_MAP[v.pillColor] || ACCENT} subtitle={v.subtitle} frame={segLocalFrame} fps={fps} />
             <div style={{ display: 'flex', gap: 16, position: 'relative' }}>
-              <div style={{ flex: 1, background: '#18181B', color: '#FFF', borderRadius: 26, padding: 22, ...usePop(segLocalFrame, fps, 60, 13, 190) }}>
-                <div style={{ fontSize: 30, fontWeight: 900, marginBottom: 14 }}>{v.leftTitle}</div>
-                <div style={{ height: 215, borderRadius: 14, overflow: 'hidden', marginBottom: 14 }}>
-                  <Img src={staticFile(v.leftImage)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                </div>
+              <div style={{ flex: 1, background: '#18181B', color: '#FFF', borderRadius: 26, padding: 24, ...usePop(segLocalFrame, fps, 38, 13, 190) }}>
+                <div style={{ fontSize: 30, fontWeight: 900, marginBottom: 14, textWrap: 'balance' }}>{v.leftTitle}</div>
+                {v.leftIcon ? (
+                  <div style={{ height: 195, borderRadius: 18, background: 'rgba(255,255,255,0.06)', border: '2px solid rgba(255,255,255,0.12)', marginBottom: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+                    <div style={{ width: 84, height: 84, borderRadius: 22, background: ACCENT, color: '#FFF', fontSize: 44, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{v.leftIcon}</div>
+                    {v.leftIconLabel && <div style={{ fontSize: 21, fontWeight: 800, color: '#E4E4E7' }}>{v.leftIconLabel}</div>}
+                  </div>
+                ) : (
+                  <div style={{ height: 215, borderRadius: 14, overflow: 'hidden', marginBottom: 14 }}>
+                    <Img src={staticFile(v.leftImage)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  </div>
+                )}
                 <Pill text={v.leftPill} bg={ACCENT} size={18} />
-                <div style={{ fontSize: 21, color: '#D4D4D8', marginTop: 10, fontWeight: 600 }}>{v.leftDesc}</div>
+                <div style={{ fontSize: 21, color: '#D4D4D8', marginTop: 10, fontWeight: 600, lineHeight: 1.35, textWrap: 'balance' }}>{v.leftDesc}</div>
               </div>
-              <div style={{ position: 'absolute', left: '50%', top: '46%', transform: 'translate(-50%, -50%)', width: 68, height: 68, borderRadius: 99, background: '#FFF', border: '4px solid #18181B', color: '#18181B', fontSize: 24, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 5 }}>
-                VS
+              <div style={{ position: 'absolute', left: '50%', top: '46%', transform: 'translate(-50%, -50%)', minWidth: 68, height: 68, padding: '0 10px', borderRadius: 99, background: '#FFF', border: '4px solid #18181B', color: '#18181B', fontSize: String(v.dividerText || 'VS').length > 2 ? 17 : 24, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 5 }}>
+                {v.dividerText || 'VS'}
               </div>
-              <div style={{ ...cardStyle, flex: 1, padding: 22, border: `3px solid ${GREEN}`, ...usePop(segLocalFrame, fps, 95, 12, 210) }}>
-                <div style={{ fontSize: 30, fontWeight: 900, color: INK, marginBottom: 14 }}>{v.rightTitle}</div>
-                <div style={{ height: 215, borderRadius: 14, overflow: 'hidden', marginBottom: 14 }}>
-                  <Img src={staticFile(v.rightImage)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                </div>
+              <div style={{ ...cardStyle, flex: 1, padding: 24, border: `3px solid ${GREEN}`, ...usePop(segLocalFrame, fps, 72, 12, 210) }}>
+                <div style={{ fontSize: 30, fontWeight: 900, color: INK, marginBottom: 14, textWrap: 'balance' }}>{v.rightTitle}</div>
+                {v.rightIcon ? (
+                  <div style={{ height: 195, borderRadius: 18, background: '#F3F6EF', border: `2px solid ${GREEN}`, marginBottom: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+                    <div style={{ width: 84, height: 84, borderRadius: 22, background: GREEN, color: '#FFF', fontSize: 44, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{v.rightIcon}</div>
+                    {v.rightIconLabel && <div style={{ fontSize: 21, fontWeight: 800, color: GREEN }}>{v.rightIconLabel}</div>}
+                  </div>
+                ) : (
+                  <div style={{ height: 215, borderRadius: 14, overflow: 'hidden', marginBottom: 14 }}>
+                    <Img src={staticFile(v.rightImage)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  </div>
+                )}
                 <Pill text={v.rightPill} bg={GREEN} size={18} />
-                <div style={{ fontSize: 21, color: INK_SUB, marginTop: 10, fontWeight: 700 }}>{v.rightDesc}</div>
+                <div style={{ fontSize: 21, color: INK_SUB, marginTop: 10, fontWeight: 700, lineHeight: 1.35, textWrap: 'balance' }}>{v.rightDesc}</div>
               </div>
             </div>
           </div>
         )}
+
+        {/* ARCHETYPE 7B: ANIMATED BAR CHART VS RED THRESHOLD */}
+        {activeCfg.type === 'bar_threshold' && (() => {
+          const bars = (v.bars || []) as Array<{ label: string; value: number; display: string; color?: string }>;
+          const maxVal = Number(v.maxValue || 1.4);
+          const threshVal = Number(v.thresholdValue || 1.0);
+          const threshPct = Math.round((threshVal / maxVal) * 100);
+          return (
+            <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 18 }}>
+              <NumberHeaderCard num={v.num} icon={v.icon} title={v.title} pillText={v.pill} pillBg={COLOR_MAP[v.pillColor] || ACCENT} subtitle={v.subtitle} frame={segLocalFrame} fps={fps} />
+              <div style={{ ...cardStyle, background: '#18181B', color: '#FFF', borderRadius: 28, padding: '28px 28px 24px', ...usePop(segLocalFrame, fps, 24, 13, 185) }}>
+                <div style={{ fontSize: 20, fontWeight: 800, color: '#F59E0B', letterSpacing: 0.8, marginBottom: 20 }}>{v.chartEyebrow}</div>
+                <div style={{ position: 'relative', height: 290, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', gap: 20, paddingBottom: 42, paddingTop: 28 }}>
+                  {/* Dashed red threshold line */}
+                  <div style={{ position: 'absolute', left: 0, right: 0, bottom: 42 + (220 * threshPct) / 100, borderTop: '3px dashed #EF4444', zIndex: 4 }}>
+                    <span style={{ position: 'absolute', left: 0, top: -34, background: '#EF4444', color: '#FFF', fontSize: 16, fontWeight: 900, padding: '4px 12px', borderRadius: 999 }}>
+                      {v.thresholdLabel || 'NGƯỠNG 1 TỶ'}
+                    </span>
+                  </div>
+                  {bars.map((b, i) => {
+                    const startF = 36 + i * 28;
+                    const p = spring({ frame: Math.max(0, segLocalFrame - startF), fps, config: { damping: 13, stiffness: 150 } });
+                    const barH = Math.round(220 * (b.value / maxVal) * p);
+                    const col = COLOR_MAP[b.color || 'blue'] || (b.color || BLUE);
+                    return (
+                      <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 2 }}>
+                        <div style={{ fontSize: 24, fontWeight: 900, color: b.value > threshVal ? '#FCA5A5' : '#FFF', marginBottom: 8, opacity: interpolate(p, [0.4, 1], [0, 1], { extrapolateLeft: 'clamp' }) }}>
+                          {b.display}
+                        </div>
+                        <div style={{ width: '100%', maxWidth: 140, height: Math.max(6, barH), background: col, borderRadius: '14px 14px 4px 4px', border: b.value > threshVal ? '3px solid #FCA5A5' : 'none' }} />
+                        <div style={{ position: 'absolute', bottom: 4, fontSize: 19, fontWeight: 800, color: '#D4D4D8', textAlign: 'center' }}>{b.label}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+                {v.bottomNote && (
+                  <div style={{ marginTop: 10, background: 'rgba(239, 68, 68, 0.16)', border: '1.5px solid #EF4444', borderRadius: 14, padding: '12px 16px', textAlign: 'center', fontSize: 21, fontWeight: 900, color: '#FCA5A5', ...usePop(segLocalFrame, fps, 140, 12, 200) }}>
+                    {v.bottomNote}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* ARCHETYPE 8: CTA COMMENT BOX + TYPING + HEART ROCKET + FOLLOW */}
         {activeCfg.type === 'cta_comment' && (() => {
@@ -634,8 +733,8 @@ export const MascotExplainer: React.FC = () => {
           const typedLen = Math.round(interpolate(segLocalFrame, [16, 56], [0, fullText.length], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
           const cursorOn = Math.floor(frame / 10) % 2 === 0;
           const sendScale = segLocalFrame >= 68 && segLocalFrame <= 76 ? interpolate(segLocalFrame, [68, 72, 76], [1, 0.86, 1]) : 1;
-          const heartCount = Math.round(interpolate(segLocalFrame, [120, 155], [0, Number(v.heartTarget || 1500)], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
-          const heartBeat = segLocalFrame >= 120 ? 1 + Math.abs(Math.sin((segLocalFrame - 120) * 0.35)) * 0.22 : 1;
+          const heartCount = Math.round(interpolate(segLocalFrame, [52, 92], [0, Number(v.heartTarget || 1500)], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
+          const heartBeat = segLocalFrame >= 52 ? 1 + Math.abs(Math.sin((segLocalFrame - 52) * 0.35)) * 0.22 : 1;
           return (
             <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 22, alignItems: 'center' }}>
               <div style={{ ...cardStyle, width: '100%', padding: '24px 28px', display: 'flex', alignItems: 'center', gap: 16, ...usePop(segLocalFrame, fps, 0, 13, 190) }}>
@@ -659,7 +758,7 @@ export const MascotExplainer: React.FC = () => {
                   <span style={{ fontSize: 25, fontWeight: 700, color: INK_SUB, textAlign: 'left' }}>{v.heartNote}</span>
                 </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 28px', borderRadius: 999, background: '#FFF', border: `2.5px solid ${ACCENT}`, ...usePop(segLocalFrame, fps, 145, 12, 220) }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 28px', borderRadius: 999, background: '#FFF', border: `2.5px solid ${ACCENT}`, ...usePop(segLocalFrame, fps, 78, 12, 220) }}>
                 <span style={{ fontSize: 25, fontWeight: 900, color: ACCENT }}>+ FOLLOW</span>
                 <span style={{ fontSize: 22, fontWeight: 800, color: INK }}>{EP.channelName} · {EP.channelTagline}</span>
               </div>
@@ -670,7 +769,7 @@ export const MascotExplainer: React.FC = () => {
 
       {/* ================= TIER 2: MIDDLE SUBTITLE (1065px, NO BOX) ================= */}
       <div style={{ position: 'absolute', top: 1065, left: 54, right: 54, height: 145, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', opacity: capOpacity, transform: `translateY(${capY}px)` }}>
-        <div style={{ fontSize: 44, fontWeight: 900, color: INK, lineHeight: 1.3, letterSpacing: -0.3 }}>
+        <div style={{ fontSize: (activeCaption?.text.length || 0) > 78 ? 39 : 44, fontWeight: 900, color: INK, lineHeight: 1.3, letterSpacing: -0.3, textWrap: 'balance' }}>
           {activeCaption ? renderHighlightedCaption(activeCaption.text, activeCaption.hl) : ''}
         </div>
       </div>

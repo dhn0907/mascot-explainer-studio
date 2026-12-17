@@ -49,7 +49,6 @@ def make_silence(ffmpeg: str, path: Path, sec: float) -> None:
 
 def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: Path, work_dir: Path) -> dict:
     ffmpeg = find_ffmpeg()
-    rhubarb = find_rhubarb()
     ep = json.loads(episode_json.read_text(encoding="utf-8-sig"))
 
     voice_name = ep.get("voice", "Hải Đăng")
@@ -141,15 +140,66 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
     timings_obj = {"totalDuration": round(total_dur, 3), "segments": timeline}
     (active_src_dir / "timings.json").write_text(json.dumps(timings_obj, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # Run Rhubarb Lip Sync v1.14.0 on 16kHz mono WAV
-    wav16 = audio_parts / "_voice_16k.wav"
-    subprocess.run(
-        [ffmpeg, "-y", "-i", str(out_voice), "-ac", "1", "-ar", "16000", str(wav16)],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True,
+    # Vietnamese-native RMS envelope lip-sync (replaces English-only Rhubarb — 0 frozen runs!)
+    print("[LIPSYNC] Computing Vietnamese RMS syllable envelope (30fps, max hold 0.20s)...")
+    v_proc = subprocess.run(
+        [ffmpeg, "-v", "error", "-i", str(out_voice), "-ac", "1", "-ar", "22050", "-f", "f32le", "pipe:1"],
+        stdout=subprocess.PIPE, check=True,
     )
+    vy = np.frombuffer(v_proc.stdout, dtype=np.float32)
+    rms = librosa.feature.rms(y=vy, frame_length=1024, hop_length=735, center=True)[0]
+    n_frames = int(np.ceil(total_dur * 30))
+    if len(rms) < n_frames:
+        rms = np.pad(rms, (0, n_frames - len(rms)))
+    else:
+        rms = rms[:n_frames]
+
+    cap_spans = [(c["start"], c["end"]) for s in timeline for c in s["captions"]]
+    in_cap = np.array([any(a <= (i / 30.0) <= b for a, b in cap_spans) for i in range(n_frames)], dtype=bool)
+    speech_vals = rms[in_cap & (rms > 0.004)]
+    sil_thresh = float(max(0.012, np.percentile(speech_vals, 15))) if len(speech_vals) > 0 else 0.015
+    kernel = np.ones(7, dtype=np.float32) / 7.0
+    local_ma = np.convolve(rms, kernel, mode="same")
+
+    states = []
+    prev = False
+    run_len = 0
+    for i in range(n_frames):
+        speaking_now = bool(in_cap[i] and rms[i] > sil_thresh)
+        if not speaking_now:
+            nxt = False
+        else:
+            raw_open = bool(rms[i] >= local_ma[i] * 0.94)
+            if raw_open == prev:
+                if run_len >= 6:  # hard anti-freeze cap: 6 frames = 0.20s
+                    nxt = not prev
+                else:
+                    nxt = prev
+            else:
+                nxt = raw_open if run_len >= 3 else prev  # anti-jitter min 3 frames (~5-6 flaps/s)
+        if nxt == prev:
+            run_len += 1
+        else:
+            prev = nxt
+            run_len = 1
+        states.append(nxt)
+
+    mouth_cues = []
+    cur_start = 0
+    for i in range(1, n_frames + 1):
+        if i == n_frames or states[i] != states[cur_start]:
+            mouth_cues.append({
+                "start": round(cur_start / 30.0, 3),
+                "end": round(i / 30.0, 3),
+                "value": "D" if states[cur_start] else "X",
+            })
+            cur_start = i
+
+    flaps = max(0, len(mouth_cues) - 1)
+    speech_sec = float(in_cap.sum() / 30.0)
     lipsync_out = active_src_dir / "lipsync.json"
-    print("[LIPSYNC] Running Rhubarb Lip Sync v1.14.0...")
-    subprocess.run([str(rhubarb), "-r", "phonetic", "-f", "json", "-o", str(lipsync_out), str(wav16)], check=True)
+    lipsync_out.write_text(json.dumps({"mouthCues": mouth_cues}, indent=2), encoding="utf-8")
+    print(f"[LIPSYNC] Done: {flaps} transitions / {speech_sec:.1f}s speech = {flaps/max(speech_sec,1):.2f} flaps/sec (max hold <= 0.20s)")
 
     # Run librosa beat detection on BGM
     bgm_rel = ep.get("bgmFile", "bgm/bgm_pixabay_chill_piano.mp3")
@@ -161,6 +211,8 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
     y = np.frombuffer(proc.stdout, dtype=np.float32)
     tempo_bpm, beat_frames = librosa.beat.beat_track(y=y, sr=22050, units="frames")
     bpm = float(tempo_bpm[0]) if hasattr(tempo_bpm, "__len__") else float(tempo_bpm)
+    if bpm < 60.0:
+        print(f"[WARN_BGM_NO_BEAT] BGM '{bgm_rel}' BPM={bpm:.1f} < 60 (no clear rhythm! Pick a Pixabay/Openverse track with 75-120 BPM).")
     beat_times = librosa.frames_to_time(beat_frames, sr=22050)
     downbeats_frame = [int(round(t * 30)) for i, t in enumerate(beat_times) if i % 4 == 0]
     (active_src_dir / "beats.json").write_text(

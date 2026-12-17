@@ -22,35 +22,85 @@ ROOT = Path(__file__).resolve().parent.parent
 def check_lipsync_and_poses(active_src: Path) -> list[str]:
     warnings = []
     ls_path = active_src / "lipsync.json"
+    tm_path = active_src / "timings.json"
+    cap_spans = []
+    if tm_path.exists():
+        tm = json.loads(tm_path.read_text(encoding="utf-8"))
+        cap_spans = [(c["start"] + 0.08, c["end"] - 0.08) for s in tm.get("segments", []) for c in s.get("captions", []) if c["end"] - c["start"] > 0.2]
+
     if ls_path.exists():
         cues = json.loads(ls_path.read_text(encoding="utf-8")).get("mouthCues", [])
         open_set = {"C", "D", "E", "F", "H"}
         speech_sec = 0.0
         flaps = 0
         prev_open = False
+        frozen_runs = 0
         for c in cues:
             val = c.get("value", "X")
-            dur = float(c.get("end", 0)) - float(c.get("start", 0))
+            s0, e0 = float(c.get("start", 0)), float(c.get("end", 0))
+            dur = e0 - s0
             is_open = val in open_set
             if val not in ("X", "A"):
                 speech_sec += dur
             if is_open != prev_open:
                 flaps += 1
                 prev_open = is_open
+            mid = (s0 + e0) / 2.0
+            if is_open and dur > 0.28 and any(a <= mid <= b for a, b in cap_spans):
+                frozen_runs += 1
         rate = round(flaps / max(speech_sec, 1.0), 2)
-        print(f"[QA] Lip-sync flap rate: {flaps} transitions / {speech_sec:.1f}s speech = {rate} flaps/sec")
+        print(f"[QA] Lip-sync flap rate: {flaps} transitions / {speech_sec:.1f}s speech = {rate} flaps/sec | frozen_runs={frozen_runs}")
         if rate < 2.0:
-            warnings.append(f"WARNING_STUCK_BEAK: Lip-sync flap rate {rate}/s < 2.0/s (beak may look stuck!)")
+            warnings.append(f"FAIL_STUCK_BEAK: Lip-sync flap rate {rate}/s < 2.0/s")
+        if frozen_runs > 0:
+            warnings.append(f"FAIL_FROZEN_LIPSYNC: {frozen_runs} cue(s) held > 0.28s during active speech")
 
     ep_path = active_src / "episode.json"
     if ep_path.exists():
         ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
+        img_counts: dict[str, int] = {}
+        used_poses: set[str] = set()
         for seg in ep.get("segments", []):
+            used_poses.add(seg.get("pose", "pointing"))
+            vis = seg.get("visual", {}) or {}
+            for k in ("image", "leftImage", "rightImage", "bottomImage"):
+                p = vis.get(k)
+                if p and not str(p).lower().endswith(".svg"):
+                    img_counts[p] = img_counts.get(p, 0) + 1
             for ph in seg.get("phrases", []):
                 pose = ph.get("pose", seg.get("pose", "pointing"))
+                used_poses.add(pose)
                 txt = ph.get("text", "")
                 if pose == "curious" and "?" not in txt:
-                    warnings.append(f"WARNING_POSE_MISMATCH: 'curious' (?) used on statement: \"{txt[:50]}...\"")
+                    warnings.append(f"FAIL_POSE_MISMATCH: 'curious' (?) used on statement: \"{txt[:50]}...\"")
+        for img, cnt in img_counts.items():
+            if cnt >= 2:
+                warnings.append(f"FAIL_DUPLICATE_IMAGE: '{img}' reused {cnt} times in the same episode!")
+
+        try:
+            import numpy as np
+            from PIL import Image
+            pose_map = {
+                "curious": "mascot_1_curious", "shocked": "mascot_2_shocked", "pointing": "mascot_3_pointing",
+                "magnifier": "mascot_4_magnifier", "eureka": "mascot_5_eureka", "sign": "mascot_6_sign",
+                "warning": "mascot_7_warning", "gavel": "mascot_8_gavel", "book": "mascot_9_book",
+                "thumbsup": "mascot_10_thumbsup", "sad": "mascot_11_sad", "celebrate": "mascot_12_celebrate",
+            }
+            m_dir = ROOT / "remotion-app" / "public" / "mascot"
+            for pose in sorted(used_poses):
+                stem = pose_map.get(pose)
+                if not stem:
+                    continue
+                cp, op = m_dir / f"{stem}_closed.png", m_dir / f"{stem}_open.png"
+                if cp.exists() and op.exists():
+                    ac = np.array(Image.open(cp).convert("RGBA"), dtype=np.int16)
+                    ao = np.array(Image.open(op).convert("RGBA"), dtype=np.int16)
+                    if ac.shape == ao.shape:
+                        changed = int((np.abs(ac - ao).sum(axis=2) > 25).sum())
+                        if changed < 350:
+                            warnings.append(f"FAIL_BROKEN_MASCOT_PAIR: '{pose}' only {changed} px changed between closed/open (< 350)")
+        except Exception:
+            pass
     return warnings
 
 

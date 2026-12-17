@@ -31,6 +31,7 @@ export interface SegmentConfig {
     | 'four_step_flow'
     | 'listing_mockup'
     | 'split_compare'
+    | 'bar_threshold'
     | 'cta_comment';
   pose: OwlPose;
   enterAnim?: EnterAnim;
@@ -50,5 +51,6 @@ export interface EpisodeConfig {
   bgmFile?: string;
   mascotPrefix?: string;
   signTextLines?: [string, string];
+  staticOriginalBeak?: boolean;
   segments: SegmentConfig[];
 }
