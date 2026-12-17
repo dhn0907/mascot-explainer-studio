@@ -1,0 +1,197 @@
+{
+  "totalDuration": 48.06,
+  "segments": [
+    {
+      "id": "s01_vs_offline",
+      "pose": "owl_1_curious.png",
+      "start": 0.18,
+      "end": 4.4,
+      "captions": [
+        {
+          "text": "Mở shop mặt phố, bạn chôn ngay hai trăm triệu tiền cọc nhà và nhập kho.",
+          "hl": [
+            "hai trăm triệu",
+            "nhập kho"
+          ],
+          "start": 0.18,
+          "end": 4.05
+        }
+      ]
+    },
+    {
+      "id": "s02_vs_online",
+      "pose": "owl_2_shocked.png",
+      "start": 4.4,
+      "end": 8.56,
+      "captions": [
+        {
+          "text": "Còn bán trên sàn online, mở gian hàng tốn không đồng, bán khắp cả nước.",
+          "hl": [
+            "không đồng",
+            "khắp cả nước"
+          ],
+          "start": 4.4,
+          "end": 8.11
+        }
+      ]
+    },
+    {
+      "id": "s03_twist",
+      "pose": "owl_5_eureka.png",
+      "start": 8.56,
+      "end": 13.44,
+      "captions": [
+        {
+          "text": "Nhưng sao nhiều người mới vẫn lỗ ngay tháng đầu?",
+          "hl": [
+            "lỗ ngay tháng đầu"
+          ],
+          "start": 8.56,
+          "end": 10.89
+        },
+        {
+          "text": "Bởi vì họ thiếu đúng bốn mảnh ghép này.",
+          "hl": [
+            "bốn mảnh ghép"
+          ],
+          "start": 11.14,
+          "end": 12.99
+        }
+      ]
+    },
+    {
+      "id": "s04_p1_san",
+      "pose": "owl_3_pointing.png",
+      "start": 13.44,
+      "end": 19.84,
+      "captions": [
+        {
+          "text": "Một: chọn đúng sân chơi.",
+          "hl": [
+            "chọn đúng sân chơi"
+          ],
+          "start": 13.44,
+          "end": 14.97
+        },
+        {
+          "text": "Shopee mạnh ở khách tự tìm mua, còn TikTok Shop thắng nhờ video giữ chân người xem.",
+          "hl": [
+            "Shopee",
+            "TikTok Shop"
+          ],
+          "start": 15.19,
+          "end": 19.39
+        }
+      ]
+    },
+    {
+      "id": "s05_p2_profit",
+      "pose": "owl_4_magnifier.png",
+      "start": 19.84,
+      "end": 25.99,
+      "captions": [
+        {
+          "text": "Hai: tính biên lợi nhuận thật.",
+          "hl": [
+            "lợi nhuận thật"
+          ],
+          "start": 19.84,
+          "end": 21.61
+        },
+        {
+          "text": "Đừng nhìn doanh thu, hãy trừ sạch giá vốn, phí sàn và tiền gói hàng trước.",
+          "hl": [
+            "trừ sạch",
+            "phí sàn"
+          ],
+          "start": 21.83,
+          "end": 25.54
+        }
+      ]
+    },
+    {
+      "id": "s06_p3_listing",
+      "pose": "owl_3_pointing.png",
+      "start": 25.99,
+      "end": 32.06,
+      "captions": [
+        {
+          "text": "Ba: tối ưu trang sản phẩm.",
+          "hl": [
+            "trang sản phẩm"
+          ],
+          "start": 25.99,
+          "end": 27.84
+        },
+        {
+          "text": "Ảnh chụp thật rõ nét và tiêu đề đúng từ khóa sẽ kéo khách bấm mua ngay.",
+          "hl": [
+            "Ảnh chụp thật",
+            "từ khóa"
+          ],
+          "start": 28.06,
+          "end": 31.61
+        }
+      ]
+    },
+    {
+      "id": "s07_p4_test",
+      "pose": "owl_2_shocked.png",
+      "start": 32.06,
+      "end": 40.42,
+      "captions": [
+        {
+          "text": "Nhưng khoan, mảnh ghép thứ tư mới giữ sống dòng tiền.",
+          "hl": [
+            "giữ sống dòng tiền"
+          ],
+          "start": 32.06,
+          "end": 34.88
+        },
+        {
+          "text": "Bốn: test bằng lô hàng nhỏ.",
+          "hl": [
+            "lô hàng nhỏ"
+          ],
+          "start": 35.13,
+          "end": 36.74
+        },
+        {
+          "text": "Đừng vội ôm kho lớn, bán thử có đơn đều rồi mới nhập thêm.",
+          "hl": [
+            "bán thử",
+            "nhập thêm"
+          ],
+          "start": 36.94,
+          "end": 39.92
+        }
+      ]
+    },
+    {
+      "id": "s08_cta",
+      "pose": "owl_6_sign.png",
+      "start": 40.42,
+      "end": 48.07,
+      "captions": [
+        {
+          "text": "Bạn muốn Cú Học Giả mổ xẻ mảnh ghép số mấy ở tập sau?",
+          "hl": [
+            "Cú Học Giả",
+            "số mấy"
+          ],
+          "start": 40.42,
+          "end": 43.16
+        },
+        {
+          "text": "Bình luận số từ một đến bốn, số nào nhiều tim nhất mình làm trước nhé!",
+          "hl": [
+            "một đến bốn",
+            "nhiều tim nhất"
+          ],
+          "start": 43.44,
+          "end": 46.67
+        }
+      ]
+    }
+  ]
+}

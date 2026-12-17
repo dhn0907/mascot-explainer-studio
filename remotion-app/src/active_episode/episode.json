@@ -1,0 +1,257 @@
+{
+  "id": "ep01_ecom_4_pillars",
+  "channelName": "HỌC VIỆN ECOMMERCE",
+  "channelHandle": "@hocvienecom",
+  "channelTagline": "kiến thức bán hàng thực chiến",
+  "voice": "Hải Đăng",
+  "voiceTempo": 0.99,
+  "bgmFile": "bgm/bgm_pixabay_chill_piano.mp3",
+  "signTextLines": ["Đến lượt", "bạn!"],
+  "segments": [
+    {
+      "id": "s01_vs_offline",
+      "type": "vs_first",
+      "pose": "pointing",
+      "pause": 0.35,
+      "boost_db": 0.4,
+      "phrases": [
+        {
+          "text": "Mở shop mặt phố, bạn chôn ngay hai trăm triệu tiền cọc nhà và nhập kho.",
+          "hl": ["hai trăm triệu", "nhập kho"],
+          "pose": "pointing"
+        }
+      ],
+      "visual": {
+        "title": "SHOP MẶT PHỐ",
+        "pill1": "CỌC NHÀ + KHO",
+        "pill2": "BÁN 1 KHU",
+        "statTarget": 200,
+        "statLabel": "TRIỆU VỐN",
+        "image": "sample_assets/shop_mat_pho.jpg",
+        "photoBadge": "CHÔN VỐN TIỀN NHÀ & NHẬP KHO"
+      }
+    },
+    {
+      "id": "s02_vs_online",
+      "type": "vs_second",
+      "pose": "shocked",
+      "pause": 0.45,
+      "boost_db": 0.4,
+      "phrases": [
+        {
+          "text": "Còn bán trên sàn online, mở gian hàng tốn không đồng, bán khắp cả nước.",
+          "hl": ["không đồng", "khắp cả nước"],
+          "pose": "shocked"
+        }
+      ],
+      "visual": {
+        "title": "SÀN ONLINE",
+        "pill1": "MỞ SÀN 0Đ",
+        "pill2": "TOÀN QUỐC",
+        "statText": "0Đ",
+        "statLabel": "MỞ GIAN HÀNG",
+        "image": "sample_assets/san_online_app.jpg",
+        "photoBadge": "63 TỈNH THÀNH · 0Đ MẶT BẰNG"
+      }
+    },
+    {
+      "id": "s03_twist",
+      "type": "twist",
+      "pose": "curious",
+      "pause": 0.45,
+      "boost_db": 0.3,
+      "phrases": [
+        {
+          "text": "Nhưng sao nhiều người mới vẫn lỗ ngay tháng đầu?",
+          "hl": ["lỗ ngay tháng đầu"],
+          "pose": "curious",
+          "pauseAfter": 0.25
+        },
+        {
+          "text": "Bởi vì họ thiếu đúng bốn mảnh ghép này.",
+          "hl": ["bốn mảnh ghép"],
+          "pose": "eureka"
+        }
+      ],
+      "visual": {
+        "pills": ["KHÔNG ÔM KHO", "TÍNH LÃI THẬT", "RA ĐƠN ĐỀU"],
+        "questionEyebrow": "CÂU HỎI SỐNG CÒN CHO NGƯỜI MỚI",
+        "questionText": "Vì sao mở sàn 0đ mà nhiều người vẫn lỗ ngay tháng đầu?",
+        "leftBoxLabel": "BÍ MẬT CỐT LÕI",
+        "leftBoxTitle": "4 MẢNH GHÉP BẮT BUỘC",
+        "rightBoxLabel": "THIẾU 1 LÀ ĐỨNG ĐƠN",
+        "badges": ["01", "02", "03", "04"]
+      }
+    },
+    {
+      "id": "s04_p1_san",
+      "type": "dual_platform",
+      "pose": "pointing",
+      "pause": 0.45,
+      "boost_db": 0.3,
+      "phrases": [
+        {
+          "text": "Một: chọn đúng sân chơi.",
+          "hl": ["chọn đúng sân chơi"],
+          "pauseAfter": 0.22
+        },
+        {
+          "text": "Shopee mạnh ở khách tự tìm mua, còn TikTok Shop thắng nhờ video giữ chân người xem.",
+          "hl": ["Shopee", "TikTok Shop"]
+        }
+      ],
+      "visual": {
+        "num": "01",
+        "icon": "🎯",
+        "title": "Chọn đúng sân chơi",
+        "pill": "SHOPEE · TIKTOK SHOP",
+        "pillColor": "accent",
+        "subtitle": "Hiểu rõ hành vi khách hàng trước khi đăng sản phẩm",
+        "windowTitle": "HÀNH VI MUA HÀNG TRÊN 2 SÀN",
+        "leftLogo": "sample_assets/logo_shopee.svg",
+        "leftName": "",
+        "leftDesc": "Khách chủ động gõ tìm đúng món đồ cần mua",
+        "rightLogo": "sample_assets/logo_tiktok.svg",
+        "rightName": "TikTok Shop",
+        "rightDesc": "Thắng nhờ video ngắn kéo khách dừng lại chốt đơn",
+        "bottomImage": "sample_assets/s1_system_laptop.jpg",
+        "bottomBadge": "CHỌN ĐÚNG SÀN = TIẾT KIỆM 50% CÔNG SỨC"
+      }
+    },
+    {
+      "id": "s05_p2_profit",
+      "type": "four_step_flow",
+      "pose": "magnifier",
+      "pause": 0.45,
+      "boost_db": 0.3,
+      "phrases": [
+        {
+          "text": "Hai: tính biên lợi nhuận thật.",
+          "hl": ["lợi nhuận thật"],
+          "pauseAfter": 0.22
+        },
+        {
+          "text": "Đừng nhìn doanh thu, hãy trừ sạch giá vốn, phí sàn và tiền gói hàng trước.",
+          "hl": ["trừ sạch", "phí sàn"]
+        }
+      ],
+      "visual": {
+        "num": "02",
+        "icon": "🧮",
+        "title": "Tính biên lợi nhuận thật",
+        "pill": "CÔNG THỨC LÃI THẬT",
+        "pillColor": "green",
+        "subtitle": "Đừng chỉ nhìn doanh thu — trừ sạch chi phí trước khi bán",
+        "steps": [
+          { "symbol": "1", "label": "GIÁ BÁN", "color": "blue" },
+          { "symbol": "−", "label": "GIÁ VỐN", "color": "accent" },
+          { "symbol": "−", "label": "PHÍ SÀN", "color": "accent" },
+          { "symbol": "=", "label": "LÃI THẬT", "color": "green" }
+        ],
+        "image": "sample_assets/profit_calc.jpg",
+        "photoBadge": "TRỪ SẠCH GIÁ VỐN · PHÍ SÀN · TIỀN GÓI HÀNG"
+      }
+    },
+    {
+      "id": "s06_p3_listing",
+      "type": "listing_mockup",
+      "pose": "pointing",
+      "pause": 0.45,
+      "boost_db": 0.3,
+      "phrases": [
+        {
+          "text": "Ba: tối ưu trang sản phẩm.",
+          "hl": ["trang sản phẩm"],
+          "pauseAfter": 0.22
+        },
+        {
+          "text": "Ảnh chụp thật rõ nét và tiêu đề đúng từ khóa sẽ kéo khách bấm mua ngay.",
+          "hl": ["Ảnh chụp thật", "từ khóa"]
+        }
+      ],
+      "visual": {
+        "num": "03",
+        "icon": "📸",
+        "title": "Tối ưu trang sản phẩm",
+        "pill": "ẢNH THẬT · TỪ KHÓA",
+        "pillColor": "blue",
+        "subtitle": "Gây tin cậy ngay trong 2 giây đầu khi khách nhìn thấy",
+        "windowTitle": "GIAN HÀNG CHUẨN CHUYỂN ĐỔI",
+        "image": "sample_assets/s3_accessory_bright.jpg",
+        "badge": "ẢNH CHỤP THẬT SẮC NÉT",
+        "headline": "Tiêu đề đúng từ khóa khách hay gõ tìm",
+        "searchBar": "🔍 Tai nghe bluetooth chống ồn...",
+        "ctaTag": "★ Kéo khách bấm mua ngay"
+      }
+    },
+    {
+      "id": "s07_p4_test",
+      "type": "split_compare",
+      "pose": "shocked",
+      "pause": 0.5,
+      "boost_db": 0.4,
+      "phrases": [
+        {
+          "text": "Nhưng khoan, mảnh ghép thứ tư mới giữ sống dòng tiền.",
+          "hl": ["giữ sống dòng tiền"],
+          "pose": "shocked",
+          "pauseAfter": 0.25
+        },
+        {
+          "text": "Bốn: test bằng lô hàng nhỏ.",
+          "hl": ["lô hàng nhỏ"],
+          "pose": "eureka",
+          "pauseAfter": 0.2
+        },
+        {
+          "text": "Đừng vội ôm kho lớn, bán thử có đơn đều rồi mới nhập thêm.",
+          "hl": ["bán thử", "nhập thêm"],
+          "pose": "eureka"
+        }
+      ],
+      "visual": {
+        "num": "04",
+        "icon": "📦",
+        "title": "Test bằng lô hàng nhỏ",
+        "pill": "GIỮ SỐNG DÒNG TIỀN",
+        "pillColor": "accent",
+        "subtitle": "Có đơn đều rồi mới tăng tốc nhập kho lớn",
+        "leftTitle": "Ôm kho lớn",
+        "leftImage": "sample_assets/s1_store_phone.jpg",
+        "leftPill": "RỦI RO CHÔN VỐN",
+        "leftDesc": "Hàng tồn không bán được là đứt dòng tiền",
+        "rightTitle": "Test lô nhỏ",
+        "rightImage": "sample_assets/s3_overstock_boxes.jpg",
+        "rightPill": "AN TOÀN 100%",
+        "rightDesc": "Bán thử có đơn đều rồi mới nhập thêm"
+      }
+    },
+    {
+      "id": "s08_cta",
+      "type": "cta_comment",
+      "pose": "curious",
+      "pause": 1.4,
+      "boost_db": 0.2,
+      "phrases": [
+        {
+          "text": "Bạn muốn Cú Học Giả mổ xẻ mảnh ghép số mấy ở tập sau?",
+          "hl": ["Cú Học Giả", "số mấy"],
+          "pose": "curious",
+          "pauseAfter": 0.28
+        },
+        {
+          "text": "Bình luận số từ một đến bốn, số nào nhiều tim nhất mình làm trước nhé!",
+          "hl": ["một đến bốn", "nhiều tim nhất"],
+          "pose": "sign"
+        }
+      ],
+      "visual": {
+        "commentSample": "1 · 2 · 3 · 4",
+        "promptPill": "bình luận số từ 1 đến 4 bên dưới",
+        "cardQuestion": "Mảnh ghép nào bạn muốn Cú Học Giả mổ xẻ trước?",
+        "heartTarget": 1500,
+        "heartNote": "số được thả tim nhiều nhất → lên sóng Tập 02!"
+      }
+    }
+  ]
+}

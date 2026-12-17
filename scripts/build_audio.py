@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""
+build_audio.py — Generates VieNeu-TTS voiceover (48kHz, NO silenceremove),
+timings.json, Rhubarb Lip Sync mouthCues (lipsync.json), and librosa beat grid (beats.json)
+directly from an episode.json file.
+"""
+import argparse
+import json
+import platform
+import shutil
+import subprocess
+from pathlib import Path
+
+import librosa
+import numpy as np
+from vieneu import Vieneu
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def find_ffmpeg() -> str:
+    return shutil.which("ffmpeg") or "ffmpeg"
+
+
+def find_rhubarb() -> Path:
+    exe = "rhubarb.exe" if "windows" in platform.system().lower() else "rhubarb"
+    p = ROOT / "tools" / "rhubarb" / exe
+    if not p.exists():
+        raise FileNotFoundError(f"Rhubarb not found at {p}. Run: python scripts/setup_tools.py")
+    return p
+
+
+def get_duration(ffmpeg: str, path: Path) -> float:
+    p = subprocess.run([ffmpeg, "-i", str(path)], stderr=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    for line in p.stderr.splitlines():
+        if "Duration:" in line:
+            t = line.split("Duration:")[1].split(",")[0].strip()
+            h, m, s = t.split(":")
+            return int(h) * 3600 + int(m) * 60 + float(s)
+    return 0.0
+
+
+def make_silence(ffmpeg: str, path: Path, sec: float) -> None:
+    subprocess.run(
+        [ffmpeg, "-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", str(sec), str(path)],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True,
+    )
+
+
+def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: Path, work_dir: Path) -> dict:
+    ffmpeg = find_ffmpeg()
+    rhubarb = find_rhubarb()
+    ep = json.loads(episode_json.read_text(encoding="utf-8-sig"))
+
+    voice_name = ep.get("voice", "Hải Đăng")
+    tempo = float(ep.get("voiceTempo", 0.99))
+    audio_parts = work_dir / "audio_parts"
+    audio_parts.mkdir(parents=True, exist_ok=True)
+    active_src_dir.mkdir(parents=True, exist_ok=True)
+    active_pub_dir.mkdir(parents=True, exist_ok=True)
+
+    print(f"[TTS] Loading VieNeu-TTS (voice: {voice_name})...")
+    tts = Vieneu()
+
+    temp_files = []
+    timeline = []
+    cursor = 0.18
+
+    lead = audio_parts / "_lead.wav"
+    make_silence(ffmpeg, lead, 0.18)
+    temp_files.append(lead)
+
+    for seg in ep["segments"]:
+        seg_start = cursor
+        captions = []
+        for idx, ph in enumerate(seg["phrases"]):
+            raw_p = audio_parts / f"{seg['id']}_{idx}_raw.wav"
+            wav_p = audio_parts / f"{seg['id']}_{idx}.wav"
+            print(f"  TTS: {ph['text']}")
+            audio = tts.infer(ph["text"], voice=voice_name)
+            tts.save(audio, str(raw_p))
+
+            raw_dur = get_duration(ffmpeg, raw_p)
+            fade_out = max(0.05, raw_dur / tempo - 0.03)
+            boost_db = seg.get("boost_db", 0.3)
+            af = (
+                f"atempo={tempo},equalizer=f=115:t=q:w=1.2:g=2.4,equalizer=f=3000:t=q:w=1.4:g=1.4,"
+                f"volume={boost_db}dB,afade=t=in:st=0:d=0.015,afade=t=out:st={fade_out:.3f}:d=0.025"
+            )
+            subprocess.run(
+                [ffmpeg, "-y", "-i", str(raw_p), "-af", af, "-ar", "48000", "-ac", "2", str(wav_p)],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True,
+            )
+            dur = get_duration(ffmpeg, wav_p)
+            captions.append({
+                "text": ph["text"],
+                "hl": ph.get("hl", []),
+                "pose": ph.get("pose", seg.get("pose", "pointing")),
+                "start": round(cursor, 3),
+                "end": round(cursor + dur, 3),
+            })
+            temp_files.append(wav_p)
+            cursor += dur
+
+            gap = float(ph.get("pauseAfter", 0.0))
+            if gap > 0:
+                gap_p = audio_parts / f"{seg['id']}_{idx}_gap.wav"
+                make_silence(ffmpeg, gap_p, gap)
+                temp_files.append(gap_p)
+                cursor += gap
+
+        pause_sec = float(seg.get("pause", 0.45))
+        pause_p = audio_parts / f"{seg['id']}_pause.wav"
+        make_silence(ffmpeg, pause_p, pause_sec)
+        temp_files.append(pause_p)
+        cursor += pause_sec
+
+        timeline.append({
+            "id": seg["id"],
+            "pose": seg.get("pose", "pointing"),
+            "start": round(seg_start, 3),
+            "end": round(cursor, 3),
+            "captions": captions,
+        })
+
+    concat_txt = audio_parts / "_concat.txt"
+    concat_txt.write_text("\n".join(f"file '{p.as_posix()}'" for p in temp_files), encoding="utf-8")
+    raw_wav = audio_parts / "_raw_full.wav"
+    subprocess.run(
+        [ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(concat_txt), str(raw_wav)],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True,
+    )
+
+    out_voice = active_pub_dir / "voice.mp3"
+    subprocess.run(
+        [ffmpeg, "-y", "-i", str(raw_wav), "-af", "loudnorm=I=-14.5:TP=-2.0:LRA=7", "-ar", "48000", "-b:a", "192k", str(out_voice)],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True,
+    )
+    total_dur = get_duration(ffmpeg, out_voice)
+
+    timings_obj = {"totalDuration": round(total_dur, 3), "segments": timeline}
+    (active_src_dir / "timings.json").write_text(json.dumps(timings_obj, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # Run Rhubarb Lip Sync v1.14.0 on 16kHz mono WAV
+    wav16 = audio_parts / "_voice_16k.wav"
+    subprocess.run(
+        [ffmpeg, "-y", "-i", str(out_voice), "-ac", "1", "-ar", "16000", str(wav16)],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True,
+    )
+    lipsync_out = active_src_dir / "lipsync.json"
+    print("[LIPSYNC] Running Rhubarb Lip Sync v1.14.0...")
+    subprocess.run([str(rhubarb), "-r", "phonetic", "-f", "json", "-o", str(lipsync_out), str(wav16)], check=True)
+
+    # Run librosa beat detection on BGM
+    bgm_rel = ep.get("bgmFile", "bgm/bgm_pixabay_chill_piano.mp3")
+    bgm_path = ROOT / "remotion-app" / "public" / bgm_rel
+    proc = subprocess.run(
+        [ffmpeg, "-v", "error", "-i", str(bgm_path), "-t", str(int(total_dur) + 5), "-ac", "1", "-ar", "22050", "-f", "f32le", "pipe:1"],
+        stdout=subprocess.PIPE, check=True,
+    )
+    y = np.frombuffer(proc.stdout, dtype=np.float32)
+    tempo_bpm, beat_frames = librosa.beat.beat_track(y=y, sr=22050, units="frames")
+    bpm = float(tempo_bpm[0]) if hasattr(tempo_bpm, "__len__") else float(tempo_bpm)
+    beat_times = librosa.frames_to_time(beat_frames, sr=22050)
+    downbeats_frame = [int(round(t * 30)) for i, t in enumerate(beat_times) if i % 4 == 0]
+    (active_src_dir / "beats.json").write_text(
+        json.dumps({"bpm": round(bpm, 1), "downbeats_frame": downbeats_frame}, indent=2), encoding="utf-8"
+    )
+
+    print(f"[OK] Audio pack ready: {total_dur:.2f}s | BPM={bpm:.1f} | Rhubarb lipsync.json written")
+    return timings_obj
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Build TTS + Rhubarb LipSync + Librosa Beats from episode.json")
+    parser.add_argument("episode_json")
+    args = parser.parse_args()
+    ep_path = Path(args.episode_json).resolve()
+    ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
+    ep_id = ep["id"]
+    build_audio_pack(
+        ep_path,
+        ROOT / "remotion-app" / "src" / "active_episode",
+        ROOT / "remotion-app" / "public" / "active_episode",
+        ROOT / "outputs" / ep_id / "_work",
+    )
+
+
+if __name__ == "__main__":
+    main()
