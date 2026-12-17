@@ -12,6 +12,7 @@ export type OwlPose =
   | 'sad'
   | 'celebrate';
 export type RhubarbCue = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'X';
+export type EnterAnim = 'pop_up' | 'slide_left' | 'slide_right' | 'zoom_slam' | 'flip_card' | 'drop_in';
 
 export interface PhraseSpec {
   text: string;
@@ -32,6 +33,7 @@ export interface SegmentConfig {
     | 'split_compare'
     | 'cta_comment';
   pose: OwlPose;
+  enterAnim?: EnterAnim;
   pause?: number;
   boost_db?: number;
   phrases: PhraseSpec[];

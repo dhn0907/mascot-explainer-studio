@@ -14,7 +14,7 @@ import episodeRaw from './active_episode/episode.json';
 import timingsRaw from './active_episode/timings.json';
 import lipsyncRaw from './active_episode/lipsync.json';
 import beatsRaw from './active_episode/beats.json';
-import { EpisodeConfig, OwlPose, RhubarbCue } from './types';
+import { EnterAnim, EpisodeConfig, OwlPose, RhubarbCue } from './types';
 
 const BG = '#F5F1E8';
 const INK = '#1F1F1F';
@@ -61,6 +61,29 @@ const COLOR_MAP: Record<string, string> = {
   dark: '#18181B',
 };
 
+const ALL_ANIMS: EnterAnim[] = ['pop_up', 'slide_left', 'slide_right', 'zoom_slam', 'flip_card', 'drop_in'];
+
+const SFX_POOLS = {
+  pop: ['sfx/appear-poof.wav', 'sfx/appear-burst.wav', 'sfx/appear-materialise.wav', 'sfx/click-clip-soft.wav'],
+  slide: ['sfx/move-spring.wav', 'sfx/appear-flip-quick.wav', 'sfx/move-zoom-in.wav', 'sfx/move-bounce.wav'],
+  impact: ['sfx/boom-hit-soft.wav', 'sfx/boom-drop-soft.wav', 'sfx/boom-hit-medium.wav'],
+  chime: ['sfx/sfx_ding.wav', 'sfx/sfx_money.wav', 'sfx/appear-dissolve.wav'],
+  click: ['sfx/click-button-soft.wav', 'sfx/click-button-medium.wav', 'sfx/click-clip-soft.wav'],
+};
+
+const hashSeed = (str: string): number =>
+  Array.from(str).reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) >>> 0, 7);
+
+const useStageTransition = (frame: number, fps: number, anim: EnterAnim): React.CSSProperties => {
+  const p = spring({ frame, fps, config: anim === 'zoom_slam' ? { damping: 11, stiffness: 250 } : { damping: 14, stiffness: 190 } });
+  const op = interpolate(p, [0, 0.35, 1], [0, 1, 1]);
+  if (anim === 'slide_left') return { opacity: op, transform: `translateX(${interpolate(p, [0, 1], [90, 0])}px)` };
+  if (anim === 'slide_right') return { opacity: op, transform: `translateX(${interpolate(p, [0, 1], [-90, 0])}px)` };
+  if (anim === 'zoom_slam') return { opacity: op, transform: `scale(${interpolate(p, [0, 1], [1.14, 1.0])})` };
+  if (anim === 'flip_card') return { opacity: op, transform: `perspective(1200px) rotateX(${interpolate(p, [0, 1], [18, 0])}deg) scale(${interpolate(p, [0, 1], [0.95, 1])})` };
+  if (anim === 'drop_in') return { opacity: op, transform: `translateY(${interpolate(p, [0, 1], [-70, 0])}px)` };
+  return { opacity: op, transform: `translateY(${interpolate(p, [0, 1], [38, 0])}px) scale(${interpolate(p, [0, 1], [0.95, 1])})` };
+};
 const cardStyle: React.CSSProperties = {
   background: CARD,
   borderRadius: 28,
@@ -169,46 +192,61 @@ export const MascotExplainer: React.FC = () => {
   const { fps } = useVideoConfig();
   const sec = frame / fps;
 
-  // Auto-generate studio SFX cues from segment timings & types
+  // Auto-generate DIVERSE, NON-REPEATING studio SFX cues seeded by EP.id (never plays same file twice in a row!)
   const sfxCues = useMemo(() => {
+    const seed = hashSeed(EP.id || 'ep01');
+    let cursor = seed;
+    let lastFile = '';
+    const pick = (pool: string[]) => {
+      for (let k = 0; k < pool.length; k++) {
+        const candidate = pool[(cursor + k) % pool.length];
+        if (candidate !== lastFile || pool.length === 1) {
+          cursor = cursor + k + 1;
+          lastFile = candidate;
+          return candidate;
+        }
+      }
+      return pool[0];
+    };
+
     const cues: Array<{ sec: number; file: string; vol: number }> = [];
     TIMINGS.segments.forEach((seg, idx) => {
       const cfg = EP.segments[idx];
       if (!cfg) return;
       const t = seg.start;
       if (cfg.type === 'vs_first') {
-        cues.push({ sec: t, file: 'sfx/move-spring.wav', vol: 0.36 });
-        cues.push({ sec: t + 0.7, file: 'sfx/appear-poof.wav', vol: 0.28 });
-        cues.push({ sec: t + 1.2, file: 'sfx/move-zoom-in.wav', vol: 0.32 });
+        cues.push({ sec: t, file: pick(SFX_POOLS.slide), vol: 0.35 });
+        cues.push({ sec: t + 0.7, file: pick(SFX_POOLS.pop), vol: 0.28 });
+        cues.push({ sec: t + 1.2, file: pick(SFX_POOLS.slide), vol: 0.32 });
       } else if (cfg.type === 'vs_second') {
-        cues.push({ sec: t, file: 'sfx/boom-hit-soft.wav', vol: 0.42 });
-        cues.push({ sec: t + 0.25, file: 'sfx/move-spring.wav', vol: 0.36 });
-        cues.push({ sec: t + 1.4, file: 'sfx/appear-flip-quick.wav', vol: 0.3 });
+        cues.push({ sec: t, file: pick(SFX_POOLS.impact), vol: 0.42 });
+        cues.push({ sec: t + 0.25, file: pick(SFX_POOLS.slide), vol: 0.35 });
+        cues.push({ sec: t + 1.4, file: pick(SFX_POOLS.pop), vol: 0.3 });
       } else if (cfg.type === 'twist') {
-        cues.push({ sec: t, file: 'sfx/move-spring.wav', vol: 0.34 });
-        cues.push({ sec: t + 0.45, file: 'sfx/appear-poof.wav', vol: 0.28 });
-        cues.push({ sec: t + 1.0, file: 'sfx/sfx_ding.wav', vol: 0.35 });
+        cues.push({ sec: t, file: pick(SFX_POOLS.slide), vol: 0.34 });
+        cues.push({ sec: t + 0.45, file: pick(SFX_POOLS.pop), vol: 0.28 });
+        cues.push({ sec: t + 1.0, file: pick(SFX_POOLS.chime), vol: 0.34 });
       } else if (cfg.type === 'four_step_flow') {
-        cues.push({ sec: t, file: 'sfx/move-spring.wav', vol: 0.35 });
-        cues.push({ sec: t + 1.2, file: 'sfx/click-button-soft.wav', vol: 0.32 });
-        cues.push({ sec: t + 2.1, file: 'sfx/click-button-soft.wav', vol: 0.32 });
-        cues.push({ sec: t + 3.0, file: 'sfx/click-button-soft.wav', vol: 0.32 });
-        cues.push({ sec: t + 3.8, file: 'sfx/sfx_money.wav', vol: 0.35 });
+        cues.push({ sec: t, file: pick(SFX_POOLS.slide), vol: 0.35 });
+        cues.push({ sec: t + 1.1, file: pick(SFX_POOLS.click), vol: 0.32 });
+        cues.push({ sec: t + 2.0, file: pick(SFX_POOLS.click), vol: 0.32 });
+        cues.push({ sec: t + 2.9, file: pick(SFX_POOLS.click), vol: 0.32 });
+        cues.push({ sec: t + 3.8, file: pick(SFX_POOLS.chime), vol: 0.35 });
       } else if (cfg.type === 'cta_comment') {
-        cues.push({ sec: t, file: 'sfx/move-spring.wav', vol: 0.34 });
-        cues.push({ sec: t + 0.55, file: 'sfx/data-tick.wav', vol: 0.32 });
-        cues.push({ sec: t + 0.9, file: 'sfx/data-tick.wav', vol: 0.32 });
-        cues.push({ sec: t + 1.25, file: 'sfx/data-tick.wav', vol: 0.32 });
-        cues.push({ sec: t + 1.6, file: 'sfx/data-tick.wav', vol: 0.32 });
+        cues.push({ sec: t, file: pick(SFX_POOLS.slide), vol: 0.34 });
+        cues.push({ sec: t + 0.55, file: 'sfx/data-tick.wav', vol: 0.3 });
+        cues.push({ sec: t + 0.9, file: 'sfx/data-tick.wav', vol: 0.3 });
+        cues.push({ sec: t + 1.25, file: 'sfx/data-tick.wav', vol: 0.3 });
+        cues.push({ sec: t + 1.6, file: 'sfx/data-tick.wav', vol: 0.3 });
         cues.push({ sec: t + 2.35, file: 'sfx/click-button-firm.wav', vol: 0.42 });
-        cues.push({ sec: t + 4.2, file: 'sfx/sfx_ding.wav', vol: 0.38 });
+        cues.push({ sec: t + 4.2, file: pick(SFX_POOLS.chime), vol: 0.38 });
       } else if (cfg.type === 'split_compare') {
-        cues.push({ sec: t, file: 'sfx/boom-hit-soft.wav', vol: 0.38 });
-        cues.push({ sec: t + 2.8, file: 'sfx/move-bounce.wav', vol: 0.34 });
-        cues.push({ sec: t + 4.0, file: 'sfx/sfx_ding.wav', vol: 0.36 });
+        cues.push({ sec: t, file: pick(SFX_POOLS.impact), vol: 0.38 });
+        cues.push({ sec: t + 2.6, file: pick(SFX_POOLS.slide), vol: 0.34 });
+        cues.push({ sec: t + 3.8, file: pick(SFX_POOLS.chime), vol: 0.36 });
       } else {
-        cues.push({ sec: t, file: 'sfx/move-spring.wav', vol: 0.35 });
-        cues.push({ sec: t + 1.3, file: 'sfx/move-bounce.wav', vol: 0.32 });
+        cues.push({ sec: t, file: pick(SFX_POOLS.slide), vol: 0.34 });
+        cues.push({ sec: t + 1.3, file: pick(SFX_POOLS.pop), vol: 0.32 });
       }
     });
     return cues;
@@ -255,6 +293,15 @@ export const MascotExplainer: React.FC = () => {
     shakeY = Math.cos(segLocalFrame * 3.1) * 5 * decay;
   }
 
+  // Rotate 6 diverse stage transitions seeded by EP.id (2 adjacent scenes NEVER repeat!)
+  const epSeed = hashSeed(EP.id || 'ep01');
+  const activeAnim: EnterAnim =
+    activeCfg.enterAnim ||
+    (activeCfg.type === 'vs_second'
+      ? 'zoom_slam'
+      : ALL_ANIMS[(epSeed + activeIdx) % ALL_ANIMS.length]);
+  const stageTransStyle = activeCfg.type === 'vs_second' ? {} : useStageTransition(segLocalFrame, fps, activeAnim);
+
   const v = activeCfg.visual || {};
   const prevVs = EP.segments.find((s) => s.type === 'vs_first')?.visual || {};
   const signLines = EP.signTextLines || ['Đến lượt', 'bạn!'];
@@ -292,6 +339,7 @@ export const MascotExplainer: React.FC = () => {
           flexDirection: 'column',
           justifyContent: 'flex-start',
           alignItems: 'center',
+          ...stageTransStyle,
         }}
       >
         {/* ARCHETYPE 1 & 2: VS COMPARISON OPENING */}
