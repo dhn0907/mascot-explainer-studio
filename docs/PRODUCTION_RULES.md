@@ -44,6 +44,8 @@ Mọi tập video xuất từ xưởng đều **BẮT BUỘC tuân thủ cứng 
 
 10. **Kiểm duyệt 2 lớp + 6 cổng nhị phân `PASS/FAIL` (`scripts/run_qa.py`):**
     - **Cổng `C0` (Trước khi duyệt kịch bản):** 1 agent độc lập soát riêng **logic & số liệu/luật** (chống lỗi tính sai trước khi thu giọng).
+    - **Kho nghiên cứu & kịch bản (`python scripts/setup_tools.py`):** Tự động tải 4 bộ hỗ trợ Bước 1–2 (`last30days`, `TubeLabHQ`, `humanizer`, và 4 mẫu nén ý `fabric`) vào `./tools/`. Kết hợp tham khảo [docs/WINNING_STRUCTURES.md](WINNING_STRUCTURES.md) *(5 khung xương video triệu view thật — **chỉ tham khảo nhịp điệu, không chép nội dung**)*.
+    - **Nguyên tắc dùng "tủ đồ nghề":** Chạy hằng ngày đúng bộ lõi (`EnrichLabs`, `last30days`, `TubeLabHQ`, `script_lint.py`, `humanizer`, `fetch_logo.py`, `librosa RMS`, `Remotion`, `run_qa.py`). Các công cụ nâng cao (`GSAP`, `Rough.js`, `fabric`...) **chỉ lôi ra khi cần** để giữ gọn ~15 phút/tập.
     - **Duyệt ảnh tĩnh + MP3 trước khi render MP4:** Xuất vài khung ảnh tĩnh bằng `remotion still` + 1 file MP3 trộn nhạc để duyệt trước khi chạy render Full HD đúng 1 lần.
     - **Khái niệm trừu tượng không nhồi ảnh stock:** Số liệu/luật/thuế/hoàn tiền dùng **Biểu đồ cột (`bar_threshold`) · Bảng tính UI (`calcCard`) · Thẻ icon (`split_compare`)**; chỉ dùng ảnh chụp cho đồ vật cụ thể (qua **bài test Che Chữ** — che tiêu đề vẫn đoán đúng nghĩa).
     - **Font & Cân dòng:** Dùng trọn bộ **`Be Vietnam Pro` offline** (`public/fonts/`) + CSS **`textWrap: 'balance'`** trên mọi tiêu đề/phụ đề/mô tả (0 rớt 1 từ lẻ). Logo tối trên thẻ đen tự lót **ô trắng bo góc**.
