@@ -35,7 +35,11 @@ Lệnh này kiểm tra `ffmpeg`, `ffprobe`, `node`, `npm`, `librosa`, `numpy`, `
 ### Bước 3 — Chuẩn bị hình ảnh, biểu đồ & âm thanh *(~3 phút)*
 - **Hình ảnh & Bố cục *(viết vào `episodes/<ep_id>/episode.json`)*:**
   - *Khái niệm trừu tượng (thuế, luật, tiền, hoàn trả, quy trình):* **KHÔNG nhồi ảnh chụp stock.** Dùng **Biểu đồ cột vọt ngưỡng (`bar_threshold`)**, **Bảng tính UI (`calcCard`)**, **Thẻ icon (`split_compare`)**.
-  - *Đồ vật/địa điểm cụ thể (cửa hàng, kho hàng, sách luật, heo đất):* Dùng ảnh chụp thật hoặc ảnh minh họa riêng *(0% hình người, 0% watermark, 0% chữ tiếng Anh thừa; qua **Bài test Che Chữ** — che tiêu đề vẫn đoán đúng ≥ 80% nghĩa; **cấm dùng 1 ảnh `≥ 2 lần` trong cùng 1 tập**; tên file 100% ASCII)*.
+  - *Đồ vật/địa điểm cụ thể (cửa hàng, kho hàng, sách luật, heo đất):* Dùng ảnh chụp thật hoặc ảnh minh họa riêng theo **4 bước lọc chọn ảnh chuẩn**:
+    1. Chạy `fetch_media.py ... --limit 4 --grid` → máy **tự chấm độ nét & độ hợp tông màu kem**, gắn nhãn `[MO]` cho ảnh mờ, tự xếp hạng và ghép thành **lưới ứng viên `contact_sheet.jpg` đánh số `#1–#4`**.
+    2. Mở xem trực tiếp `contact_sheet.jpg` bằng mắt *(0% hình người, 0% watermark, 0% chữ tiếng Anh thừa, tên file 100% ASCII, **cấm dùng 1 ảnh `≥ 2 lần`/tập**)*.
+    3. **Soi mù "5 từ" (Bài test Che Chữ):** 1 agent độc lập **KHÔNG cho đọc tiêu đề cảnh** nhìn riêng tấm ảnh đã chọn và mô tả trong **≤ 5 từ** nó đang nói về cái gì *(không khớp ý cảnh → loại ngay!)*.
+    4. **Phiếu chọn 3 dòng:** Ghi rõ *(a) Chọn tấm nào · (b) Vì sao thắng · (c) Vì sao loại 3 tấm còn lại* *(chống chọn đại tấm `#1`)*.
   - *Logo thương hiệu:* Tải SVG chuẩn bằng `scripts/fetch_logo.py` *(logo tối trên thẻ đen tự lót **ô trắng bo góc**; logo ngang không lặp tên bên cạnh)*.
   - *Linh vật:* Dùng trực tiếp bộ **24 ảnh gốc (`12/12` cặp đóng/mở vẽ tay thật, khớp tọa độ `0 pixel`)** trong `remotion-app/public/mascot/`. **KHÔNG** dùng script cắt-dán vá mỏ.
 - **Giọng đọc, Nhép mỏ & Nhạc nền (`python3 scripts/build_audio.py <episode.json>`):**
