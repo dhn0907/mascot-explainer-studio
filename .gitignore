@@ -12,3 +12,6 @@ Thumbs.db
 keys.local.json
 .env
 
+
+remotion-app/public/bgm/candidates/
+
