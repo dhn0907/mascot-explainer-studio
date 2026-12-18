@@ -1,5 +1,5 @@
-{
-  "rule": "Khi sản xuất tập mới, Strange & Shuri BẮT BUỘC kiểm tra 5 tập gần nhất dưới đây để KHÔNG lặp lại y hệt kiểu Hook, gói chuyển cảnh hay chuỗi dáng linh vật.",
+﻿{
+  "rule": "Khi sản xuất tập mới, đội viết kịch bản & dựng hình BẮT BUỘC kiểm tra 5 tập gần nhất dưới đây để KHÔNG lặp lại y hệt kiểu Hook, gói chuyển cảnh hay chuỗi dáng linh vật.",
   "recent_episodes": [
     {
       "id": "ep01_ecom_4_pillars",
@@ -11,6 +11,18 @@
       "sfx_pack": "pack_default_studio",
       "bgm_file": "bgm/bgm_pixabay_chill_piano.mp3",
       "cta_type": "COMMENT_NUMBER_1_TO_4"
+    },
+    {
+      "id": "ep02_hoan_thue_san_2026",
+      "date": "2026-12-17",
+      "hook_type": "LOSS_RECOVERY_COUNTERMEASURE (bỏ quên 15tr thuế + bẫy cộng dồn 3 sàn)",
+      "scene_sequence": ["vs_first", "dual_platform", "listing_mockup", "four_step_flow_calc", "bar_threshold", "split_compare_icons", "cta_comment"],
+      "primary_transitions": ["zoom_slam", "slide_left", "flip_card", "pop_up", "drop_in", "slide_right"],
+      "poses_used": ["warning", "sad", "book", "curious", "celebrate", "gavel", "shocked", "thumbsup", "sign"],
+      "sfx_pack": "pack_default_studio",
+      "bgm_file": "bgm/bgm_pixabay_chill_piano.mp3",
+      "cta_type": "SAVE_AND_UNDER_OR_OVER_1B"
     }
   ]
 }
+
