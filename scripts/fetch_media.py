@@ -26,7 +26,7 @@ def load_key(name: str) -> str:
         return val
     if LOCAL_KEYS.exists():
         try:
-            return str(json.loads(LOCAL_KEYS.read_text(encoding="utf-8")).get(name, "")).strip()
+            return str(json.loads(LOCAL_KEYS.read_text(encoding="utf-8-sig")).get(name, "")).strip()
         except Exception:
             return ""
     return ""
@@ -98,8 +98,35 @@ def search_pixabay(query: str, colors: str, orientation: str, limit: int, out_di
     print(json.dumps({"provider": "pixabay", "count": len(items), "items": items}, ensure_ascii=False, indent=2))
 
 
+def search_openverse(query: str, media_type: str, limit: int, out_dir: str) -> None:
+    """Zero-key, zero-CAPTCHA commercial-safe search via Openverse API (images or audio)."""
+    ep = "audio" if media_type == "audio" else "images"
+    params = {"q": query, "license_type": "commercial", "page_size": min(max(limit, 1), 20)}
+    if ep == "audio":
+        params["duration"] = "short,medium"
+    data = get_json(f"https://api.openverse.org/v1/{ep}/?" + urllib.parse.urlencode(params), {"User-Agent": "MascotExplainerStudio/3.8"})
+    out_p = Path(out_dir) if out_dir else None
+    if out_p:
+        out_p.mkdir(parents=True, exist_ok=True)
+    items = []
+    ext = "mp3" if ep == "audio" else "jpg"
+    for i, r in enumerate(data.get("results", [])[:limit], 1):
+        u = r.get("url")
+        local = ""
+        if out_p and u:
+            safe_id = str(r.get("id", i))[:12]
+            dest = out_p / f"openverse_{i:02d}_{safe_id}.{ext}"
+            try:
+                download(u, dest)
+                local = str(dest)
+            except Exception:
+                local = ""
+        items.append({"id": r.get("id"), "title": r.get("title", ""), "license": r.get("license", ""), "url": u, "local_file": local})
+    print(json.dumps({"provider": f"openverse-{ep}", "count": len(items), "items": items}, ensure_ascii=False, indent=2))
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Color-filtered Pexels & Pixabay stock fetcher")
+    parser = argparse.ArgumentParser(description="Color-filtered Pexels, Pixabay & Openverse stock fetcher")
     sub = parser.add_subparsers(dest="provider", required=True)
     p1 = sub.add_parser("pexels")
     p1.add_argument("--query", required=True)
@@ -113,11 +140,18 @@ def main():
     p2.add_argument("--orientation", default="landscape")
     p2.add_argument("--limit", type=int, default=5)
     p2.add_argument("--out-dir", default="")
+    p3 = sub.add_parser("openverse")
+    p3.add_argument("--query", required=True)
+    p3.add_argument("--type", choices=("image", "audio"), default="image")
+    p3.add_argument("--limit", type=int, default=5)
+    p3.add_argument("--out-dir", default="")
     args = parser.parse_args()
     if args.provider == "pexels":
         search_pexels(args.query, args.color, args.orientation, args.limit, args.out_dir)
-    else:
+    elif args.provider == "pixabay":
         search_pixabay(args.query, args.colors, args.orientation, args.limit, args.out_dir)
+    else:
+        search_openverse(args.query, args.type, args.limit, args.out_dir)
 
 
 if __name__ == "__main__":
