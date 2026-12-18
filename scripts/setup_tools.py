@@ -89,12 +89,24 @@ def main() -> None:
         found = shutil.which(cmd)
         print(f"  {cmd:8s}: {'OK -> ' + found if found else 'MISSING (install and add to PATH)'}")
 
-    for mod in ("librosa", "numpy", "PIL", "vieneu"):
+    pkg_map = {"PIL": "pillow", "cv2": "opencv-python-headless"}
+    for mod in ("librosa", "numpy", "PIL", "cv2", "vieneu"):
         try:
             __import__(mod)
             print(f"  py:{mod:6s}: OK")
         except ImportError:
-            print(f"  py:{mod:6s}: MISSING (pip install {mod if mod != 'PIL' else 'pillow'})")
+            print(f"  py:{mod:6s}: MISSING (pip install {pkg_map.get(mod, mod)})")
+
+    keys_file = ROOT / "keys.local.json"
+    if keys_file.exists():
+        import json
+        try:
+            ks = sorted(json.loads(keys_file.read_text(encoding="utf-8-sig")).keys())
+            print(f"  keys    : OK ({', '.join(ks)})")
+        except Exception:
+            print("  keys    : INVALID JSON -> check keys.local.json")
+    else:
+        print("  keys    : MISSING (create gitignored keys.local.json with PIXABAY_API_KEY & openverse_client_id/secret)")
 
     if not args.skip_skills:
         print("\n=== Installing 4 Research & Scriptwriting Skill Packs ===")

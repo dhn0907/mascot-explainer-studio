@@ -98,13 +98,36 @@ def search_pixabay(query: str, colors: str, orientation: str, limit: int, out_di
     return items
 
 
+def _get_openverse_headers() -> dict:
+    hdr = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+    cid = load_key("openverse_client_id")
+    csec = load_key("openverse_client_secret")
+    if cid and csec:
+        try:
+            form = urllib.parse.urlencode({"client_id": cid, "client_secret": csec, "grant_type": "client_credentials"}).encode("utf-8")
+            req = urllib.request.Request(
+                "https://api.openverse.org/v1/auth_tokens/token/",
+                data=form,
+                headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": hdr["User-Agent"]},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=15) as r:
+                tok = json.loads(r.read().decode("utf-8")).get("access_token", "")
+            if tok:
+                hdr["Authorization"] = f"Bearer {tok}"
+        except Exception:
+            pass
+    return hdr
+
+
 def search_openverse(query: str, media_type: str, limit: int, out_dir: str) -> None:
-    """Zero-key, zero-CAPTCHA commercial-safe search via Openverse API (images or audio)."""
+    """Zero-CAPTCHA commercial-safe search via Openverse API (uses OAuth2 keys if present; defaults audio to CC0/PDM)."""
     ep = "audio" if media_type == "audio" else "images"
-    params = {"q": query, "license_type": "commercial", "page_size": min(max(limit, 1), 20)}
     if ep == "audio":
-        params["duration"] = "short,medium"
-    data = get_json(f"https://api.openverse.org/v1/{ep}/?" + urllib.parse.urlencode(params), {"User-Agent": "MascotExplainerStudio/3.8"})
+        params = {"q": query, "license": "cc0,pdm", "duration": "short,medium", "page_size": min(max(limit, 1), 20)}
+    else:
+        params = {"q": query, "license_type": "commercial", "page_size": min(max(limit, 1), 20)}
+    data = get_json(f"https://api.openverse.org/v1/{ep}/?" + urllib.parse.urlencode(params), _get_openverse_headers())
     out_p = Path(out_dir) if out_dir else None
     if out_p:
         out_p.mkdir(parents=True, exist_ok=True)

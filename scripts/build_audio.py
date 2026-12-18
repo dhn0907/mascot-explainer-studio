@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """
 build_audio.py — Generates VieNeu-TTS voiceover (48kHz, NO silenceremove),
-timings.json, Rhubarb Lip Sync mouthCues (lipsync.json), and librosa beat grid (beats.json)
+timings.json, Vietnamese librosa RMS mouthCues (lipsync.json), and librosa beat grid (beats.json)
 directly from an episode.json file.
 """
 import argparse
 import json
-import platform
 import shutil
 import subprocess
 from pathlib import Path
@@ -17,17 +16,36 @@ from vieneu import Vieneu
 
 ROOT = Path(__file__).resolve().parent.parent
 
+APPROVED_BGMS = {
+    "bgm/bgm_pixabay_chill_piano.mp3",
+    "bgm/bgm_o2_calm_mellow_81bpm_cc0.mp3",
+    "bgm/bgm_o3_serious_piano_118bpm_cc0.mp3",
+    "bgm/bgm_o4_upbeat_april_99bpm_cc0.mp3",
+    "bgm/bgm_o5_modern_lofi_89bpm_cc0.mp3",
+}
+
+
+def validate_bgm(bgm_rel: str, root: Path = ROOT) -> Path:
+    norm = str(bgm_rel).replace("\\", "/").lstrip("/")
+    if norm not in APPROVED_BGMS:
+        allowed = "\n  - ".join(sorted(APPROVED_BGMS))
+        raise ValueError(
+            f"[FAIL_UNAPPROVED_BGM] '{norm}' khong nam trong tu 5 bai nhac da duyet (Pixabay / Openverse CC0, khong can ghi nguon).\n"
+            f"Chi duoc dung 1 trong 5 bai sau (xem remotion-app/public/bgm/README_MOODS.md):\n  - {allowed}"
+        )
+    log_path = root / "anti_repetition_log.json"
+    if log_path.exists():
+        try:
+            recent = json.loads(log_path.read_text(encoding="utf-8-sig")).get("recent_episodes", [])
+            if recent and str(recent[-1].get("bgm_file", "")).replace("\\", "/") == norm:
+                print(f"[WARN_BGM_REPEAT] BGM '{norm}' trung voi tap ngay truoc ({recent[-1].get('id')}). Can nhac doi bai khac trong tu 5 bai.")
+        except Exception:
+            pass
+    return root / "remotion-app" / "public" / norm
+
 
 def find_ffmpeg() -> str:
     return shutil.which("ffmpeg") or "ffmpeg"
-
-
-def find_rhubarb() -> Path:
-    exe = "rhubarb.exe" if "windows" in platform.system().lower() else "rhubarb"
-    p = ROOT / "tools" / "rhubarb" / exe
-    if not p.exists():
-        raise FileNotFoundError(f"Rhubarb not found at {p}. Run: python scripts/setup_tools.py")
-    return p
 
 
 def get_duration(ffmpeg: str, path: Path) -> float:
@@ -201,9 +219,9 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
     lipsync_out.write_text(json.dumps({"mouthCues": mouth_cues}, indent=2), encoding="utf-8")
     print(f"[LIPSYNC] Done: {flaps} transitions / {speech_sec:.1f}s speech = {flaps/max(speech_sec,1):.2f} flaps/sec (max hold <= 0.20s)")
 
-    # Run librosa beat detection on BGM
+    # Run librosa beat detection on BGM (locked to 5 approved zero-credit tracks)
     bgm_rel = ep.get("bgmFile", "bgm/bgm_pixabay_chill_piano.mp3")
-    bgm_path = ROOT / "remotion-app" / "public" / bgm_rel
+    bgm_path = validate_bgm(bgm_rel, ROOT)
     proc = subprocess.run(
         [ffmpeg, "-v", "error", "-i", str(bgm_path), "-t", str(int(total_dur) + 5), "-ac", "1", "-ar", "22050", "-f", "f32le", "pipe:1"],
         stdout=subprocess.PIPE, check=True,
@@ -219,12 +237,12 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
         json.dumps({"bpm": round(bpm, 1), "downbeats_frame": downbeats_frame}, indent=2), encoding="utf-8"
     )
 
-    print(f"[OK] Audio pack ready: {total_dur:.2f}s | BPM={bpm:.1f} | Rhubarb lipsync.json written")
+    print(f"[OK] Audio pack ready: {total_dur:.2f}s | BPM={bpm:.1f} | librosa RMS lipsync.json written")
     return timings_obj
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Build TTS + Rhubarb LipSync + Librosa Beats from episode.json")
+    parser = argparse.ArgumentParser(description="Build TTS + Librosa RMS LipSync + Librosa Beats from episode.json")
     parser.add_argument("episode_json")
     args = parser.parse_args()
     ep_path = Path(args.episode_json).resolve()

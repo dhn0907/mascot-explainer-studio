@@ -46,7 +46,7 @@ Lệnh này kiểm tra `ffmpeg`, `ffprobe`, `node`, `npm`, `librosa`, `numpy`, `
   - **Thu từng câu ngắn trong 1 phiên duy nhất:** `VieNeu-TTS` đọc **từng câu ngắn `7–12 từ`** có `pauseAfter` (`0.15–0.25s`), giữ **1 tốc độ phẳng duy nhất (`0.97×–0.99×`)** cho cả bài. **CẤM** ném nguyên 170 từ dính liền đọc 1 hơi, **CẤM** ghép chắp vá nhiều phiên thu khác ngày, **CẤM** bẻ `atempo` khác nhau cho từng câu, **CẤM** chạy `silenceremove`.
   - *(Tùy chọn cho máy mạnh như Mac M4:)* Đọc mỗi câu 3 bản rồi dùng Whisper chép lời tự động chọn bản phát âm đúng 100% mọi chữ *(vẫn giữ cùng 1 tốc độ phẳng `0.97×–0.99×`)*.
   - **Đóng/mở mỏ:** `build_audio.py` tự đo sóng âm tiếng Việt `librosa RMS` từng khung hình (`1/30s`) → xuất `lipsync.json` *(nghỉ → khép im; đang nói → đóng mở đều theo nhịp giọng, cấm đơ mở `> 0.20s`)*.
-  - **Nhạc nền:** **Chỉ chọn từ tủ 5 bài đã duyệt theo tâm trạng** (xem `remotion-app/public/bgm/README_MOODS.md`: Ấm áp · Nhẹ nhàng · Nghiêm túc · Tươi sáng · Hiện đại), cấm AI tự chọn nhạc lạ chưa qua tai người duyệt.
+  - **Nhạc nền:** **Chỉ chọn từ tủ 5 bài đã duyệt theo tâm trạng — 100% miễn phí & KHÔNG cần ghi tên tác giả** *(Pixabay / Openverse `CC0`, xem `remotion-app/public/bgm/README_MOODS.md`: Ấm áp · Nhẹ nhàng · Nghiêm túc · Tươi sáng · Hiện đại)*, cấm AI tự chọn nhạc lạ hoặc nhạc `CC-BY`.
 
 ### Bước 4 — Duyệt Ảnh Tĩnh + 1 file MP3 *(~15–60 giây · Tiết kiệm render)*
 - **Làm gì:** **KHÔNG render vội cả video Full HD.** Xuất nhanh vài khung **ảnh tĩnh** của các cảnh mới (`npx remotion still` hoặc cờ `--stills`) + **1 file MP3** giọng trộn sẵn nhạc nền **20% (`-14 dB` dưới RMS voice)** để kiểm tra hình & nghe giọng/nhạc trước.

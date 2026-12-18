@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-script_lint.py — Vietnamese Short-Form Spoken Script Linter (Khau 2)
-Checks word count (145-185w ~ 45-55s), hook punchiness (<= 18w, no greetings),
-sentence length (<= 22w), retention re-hook density, and Vietnamese AI cliches.
+script_lint.py — Vietnamese Short-Form Spoken Script Linter (Khau 2 · v3.8)
+Checks word count (145-175w ~ 45-53s), hook punchiness (<= 18w, no greetings),
+TTS phrase length (ideal 7-12w, warn > 12w, fail > 22w), retention re-hook density, and Vietnamese AI cliches.
 """
 import argparse
 import json
@@ -34,13 +34,14 @@ def clean_spoken_text(raw: str) -> str:
     return "\n".join(lines)
 
 
-def lint_script(text: str, target_min: int = 145, target_max: int = 185, wps: float = 3.3) -> dict:
+def lint_script(text: str, target_min: int = 145, target_max: int = 175, wps: float = 3.3) -> dict:
     cleaned = clean_spoken_text(text)
     words = re.findall(r"\b\w+\b", cleaned, flags=re.UNICODE)
     total_words = len(words)
     est_sec = round(total_words / wps, 1) if total_words else 0.0
     sentences = [p.strip() for p in re.split(r"(?<=[.!?…])\s+|\n+", cleaned) if len(p.strip()) > 1]
     sent_lens = [len(re.findall(r"\b\w+\b", s, flags=re.UNICODE)) for s in sentences]
+    mid_long_sents = [{"index": i + 1, "words": w, "text": sentences[i]} for i, w in enumerate(sent_lens) if 12 < w <= 22]
     long_sents = [{"index": i + 1, "words": w, "text": sentences[i]} for i, w in enumerate(sent_lens) if w > 22]
 
     hook_text = sentences[0] if sentences else ""
@@ -64,6 +65,9 @@ def lint_script(text: str, target_min: int = 145, target_max: int = 185, wps: fl
     if hook_words > 18:
         score -= 10
         issues.append(f"Hook qua dai ({hook_words} tu > 18 tu).")
+    if mid_long_sents:
+        score -= min(10, len(mid_long_sents) * 2)
+        issues.append(f"[WARN] Co {len(mid_long_sents)} cau 13-22 tu (v3.8 khuyen nghi 7-12 tu/nhip de VieNeu doc deu).")
     if long_sents:
         score -= min(20, len(long_sents) * 6)
         issues.append(f"Co {len(long_sents)} cau dai > 22 tu.")
@@ -84,6 +88,7 @@ def lint_script(text: str, target_min: int = 145, target_max: int = 185, wps: fl
         "hook_words": hook_words,
         "ai_cliche_hits": cliche_hits,
         "rehook_beats": rehooks,
+        "sentences_over_12w_warn": mid_long_sents,
         "long_sentences_over_22w": long_sents,
         "issues": issues,
     }

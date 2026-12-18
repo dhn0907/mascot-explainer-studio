@@ -6,7 +6,7 @@ Generates:
   2. qc_closeup_1x1.jpg (2x2 full-resolution 1:1 close-up of mascot face, beak & sign)
   3. qc_lipsync_strip_2s.jpg (8 consecutive frames at 4fps verifying real beak flap!)
   4. Automated checks:
-     - Rhubarb Lip Sync flap rate (>= 2.0 open/close transitions/sec during speech — catches stuck beak!)
+     - Librosa RMS lip-sync flap rate (>= 2.0 open/close transitions/sec during speech — catches stuck beak!)
      - Context pose check (warns if 'curious' '?' is placed on a sentence without '?')
      - FFprobe technical check (1080x1920, yuv420p, tv, all 3 bt709 tags, 48kHz stereo)
 """
@@ -58,6 +58,13 @@ def check_lipsync_and_poses(active_src: Path) -> list[str]:
     ep_path = active_src / "episode.json"
     if ep_path.exists():
         ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
+        try:
+            from build_audio import APPROVED_BGMS
+            bgm_rel = str(ep.get("bgmFile", "bgm/bgm_pixabay_chill_piano.mp3")).replace("\\", "/").lstrip("/")
+            if bgm_rel not in APPROVED_BGMS:
+                warnings.append(f"FAIL_UNAPPROVED_BGM: '{bgm_rel}' is not in the 5 approved zero-credit tracks (see README_MOODS.md)")
+        except Exception:
+            pass
         img_counts: dict[str, int] = {}
         used_poses: set[str] = set()
         for seg in ep.get("segments", []):
