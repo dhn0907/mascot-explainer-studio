@@ -3,9 +3,9 @@
 Mọi tập video xuất từ xưởng đều **BẮT BUỘC tuân thủ cứng 10 thông số đã kiểm chứng thực tế** dưới đây:
 
 1. **Tỷ lệ dọc chuẩn Facebook Reels / TikTok (`1080×1920`, 30 fps):**
-   - `0% → 15%` trên cùng (`0–285px`): **Trống thoáng hoàn toàn** (nền giấy kem ô ly `#F5F1E8`, lưới mảnh `44×44px`).
-   - `15% → 54.5%` (`285–1045px`): Cụm thẻ nội dung xếp tầng từ trên xuống (`justify-content: flex-start`).
-   - `55.5% → 63%` (`1065–1210px`): Phụ đề 1–2 dòng **không khung**, chữ đen đậm `44px`, tô màu cam đất `#CC6B49` đúng 1–2 từ khóa nhấn, có crossfade 4 khung khi đổi câu.
+   - `0% → 15%` trên cùng (`0–285px`): **Trống thoáng hoàn toàn** (nền giấy kem ô ly `#F5F1E8`, lưới mảnh `44×44px`). **KHÔNG** đổi sang nền đen toàn màn hình.
+   - `15% → 54.5%` (`285–1045px`): Cụm thẻ nội dung xếp tầng từ trên xuống (`justify-content: flex-start`), viền & chữ chính dùng mực đen **`#18181B`**. Toàn bộ số đề mục (`01, 02, 03, 04`) bắt buộc dùng **1 màu nhấn duy nhất đỏ đất `#E0532C`** (không dùng nhiều màu khác nhau cho từng số).
+   - `55.5% → 63%` (`1065–1210px`): Phụ đề 1–2 dòng **không khung**, chữ mực đen đậm **`#18181B`** `44px`, tô màu nhấn đỏ đất **`#E0532C`** (hoặc vàng nhấn sáng rõ khi nền thẻ tối) đúng 1–2 từ khóa nhấn, có crossfade 4 khung khi đổi câu.
    - `64% → 93%` (`1230–1780px`): Linh vật vẽ tay 2D (cao `~525px`) đứng thấp phía dưới.
 
 2. **Luật 0.4 giây (Chống trống màn hình):**
